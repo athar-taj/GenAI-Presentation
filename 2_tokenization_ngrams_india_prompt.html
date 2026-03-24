@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tokenization &amp; N-Grams Pipeline</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Sora:wght@400;500;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0f14;
+    --surface: #161920;
+    --border: rgba(255,255,255,0.07);
+    --border-strong: rgba(255,255,255,0.15);
+    --text-primary: #eeecea;
+    --text-secondary: #8a8880;
+    --blue-fill: rgba(55,138,221,0.12);
+    --blue-border: rgba(55,138,221,0.28);
+    --blue-pill: rgba(55,138,221,0.22);
+    --blue-pill-text: #B5D4F4;
+    --blue-label: #378ADD;
+    --green-fill: rgba(99,153,34,0.10);
+    --green-border: rgba(99,153,34,0.28);
+    --green-pill: rgba(99,153,34,0.22);
+    --green-pill-text: #C0DD97;
+    --green-label: #97C459;
+    --coral-fill: rgba(216,90,48,0.10);
+    --coral-border: rgba(216,90,48,0.28);
+    --coral-pill: rgba(216,90,48,0.22);
+    --coral-pill-text: #F5C4B3;
+    --coral-label: #F0997B;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text-primary);
+    font-family: 'Sora', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 48px 24px 64px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+  header h1 {
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.18em;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  header h2 {
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--text-primary);
+    letter-spacing: -0.02em;
+  }
+
+  .pipeline {
+    width: 100%;
+    max-width: 780px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Raw input */
+  .raw-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 20px;
+  }
+  .raw-box .label {
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.12em;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .raw-box .text {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-primary);
+    line-height: 1.5;
+  }
+
+  /* Connector */
+  .connector {
+    display: flex;
+    align-items: flex-start;
+    padding-left: 24px;
+    gap: 0;
+    height: 44px;
+  }
+  .connector-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 2px;
+  }
+  .connector-line {
+    width: 1px;
+    flex: 1;
+    background: rgba(255,255,255,0.1);
+    position: relative;
+  }
+  .connector-arrow {
+    width: 0;
+    height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 6px solid rgba(255,255,255,0.18);
+    margin-top: 1px;
+  }
+  .connector-label {
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text-secondary);
+    margin-left: 14px;
+    padding-top: 8px;
+    align-self: center;
+  }
+
+  /* Step cards */
+  .step {
+    border-radius: 10px;
+    padding: 16px 20px;
+    border: 1px solid;
+  }
+  .step-label {
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    letter-spacing: 0.10em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .step-sub {
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 12px;
+    opacity: 0.75;
+  }
+
+  .step.blue  { background: var(--blue-fill);  border-color: var(--blue-border);  }
+  .step.blue  .step-label { color: var(--blue-label); }
+  .step.blue  .step-sub   { color: var(--blue-pill-text); }
+
+  .step.green { background: var(--green-fill); border-color: var(--green-border); }
+  .step.green .step-label { color: var(--green-label); }
+  .step.green .step-sub   { color: var(--green-pill-text); }
+
+  .step.coral { background: var(--coral-fill); border-color: var(--coral-border); }
+  .step.coral .step-label { color: var(--coral-label); }
+  .step.coral .step-sub   { color: var(--coral-pill-text); }
+
+  /* Token / N-gram pill grids */
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 20px;
+  }
+  .pill.blue   { background: var(--blue-pill);  color: var(--blue-pill-text); }
+  .pill.green  { background: var(--green-pill); color: var(--green-pill-text); }
+  .pill.coral  { background: var(--coral-pill); color: var(--coral-pill-text); }
+
+  /* Summary row */
+  .summary {
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-top: 0;
+  }
+  .summary .label {
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.12em;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .summary-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .sum-card {
+    border-radius: 8px;
+    padding: 12px 14px;
+    border: 1px solid;
+    text-align: center;
+  }
+  .sum-card.blue  { background: var(--blue-fill);  border-color: var(--blue-border);  }
+  .sum-card.green { background: var(--green-fill); border-color: var(--green-border); }
+  .sum-card.coral { background: var(--coral-fill); border-color: var(--coral-border); }
+  .sum-card .sum-title {
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .sum-card.blue  .sum-title { color: var(--blue-label);  }
+  .sum-card.green .sum-title { color: var(--green-label); }
+  .sum-card.coral .sum-title { color: var(--coral-label); }
+  .sum-card .sum-count {
+    font-size: 30px;
+    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .sum-card.blue  .sum-count { color: var(--blue-pill-text);  }
+  .sum-card.green .sum-count { color: var(--green-pill-text); }
+  .sum-card.coral .sum-count { color: var(--coral-pill-text); }
+
+  .formula {
+    margin-top: 12px;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: rgba(255,255,255,0.25);
+    text-align: center;
+  }
+
+  footer {
+    margin-top: 40px;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: rgba(255,255,255,0.18);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>NLP Pipeline</h1>
+  <h2>Tokenization &amp; N-Grams</h2>
+</header>
+
+<div class="pipeline">
+
+  <!-- Raw Input -->
+  <div class="raw-box">
+    <div class="label">Raw Input</div>
+    <div class="text">"What Capital of India ? And Who is the Prime Minister of India in 2026 ?"</div>
+  </div>
+
+  <!-- Connector -->
+  <div class="connector">
+    <div class="connector-col">
+      <div class="connector-line"></div>
+      <div class="connector-arrow"></div>
+    </div>
+    <div class="connector-label">→ split on whitespace</div>
+  </div>
+
+  <!-- Step 1: Tokenization -->
+  <div class="step blue">
+    <div class="step-label">Step 1 — Tokenization</div>
+    <div class="step-sub">Each word / punctuation mark becomes a token → 14 tokens total</div>
+    <div class="pills">
+      <span class="pill blue">What</span>
+      <span class="pill blue">Capital</span>
+      <span class="pill blue">of</span>
+      <span class="pill blue">India</span>
+      <span class="pill blue">?</span>
+      <span class="pill blue">And</span>
+      <span class="pill blue">Who</span>
+      <span class="pill blue">is</span>
+      <span class="pill blue">the</span>
+      <span class="pill blue">Prime</span>
+      <span class="pill blue">Minister</span>
+      <span class="pill blue">of</span>
+      <span class="pill blue">India</span>
+      <span class="pill blue">in</span>
+      <span class="pill blue">2026</span>
+      <span class="pill blue">?</span>
+    </div>
+  </div>
+
+  <!-- Connector -->
+  <div class="connector">
+    <div class="connector-col">
+      <div class="connector-line"></div>
+      <div class="connector-arrow"></div>
+    </div>
+    <div class="connector-label">→ slide window of 2</div>
+  </div>
+
+  <!-- Step 2: Bigrams -->
+  <div class="step green">
+    <div class="step-label">Step 2 — Bigrams (N=2)</div>
+    <div class="step-sub">Sliding window of 2 consecutive tokens → 13 bigrams</div>
+    <div class="pills">
+      <span class="pill green">What + Capital</span>
+      <span class="pill green">Capital + of</span>
+      <span class="pill green">of + India</span>
+      <span class="pill green">India + ?</span>
+      <span class="pill green">? + And</span>
+      <span class="pill green">And + Who</span>
+      <span class="pill green">Who + is</span>
+      <span class="pill green">is + the</span>
+      <span class="pill green">the + Prime</span>
+      <span class="pill green">Prime + Minister</span>
+      <span class="pill green">Minister + of</span>
+      <span class="pill green">of + India</span>
+      <span class="pill green">India + in</span>
+      <span class="pill green">in + 2026</span>
+      <span class="pill green">2026 + ?</span>
+    </div>
+  </div>
+
+  <!-- Connector -->
+  <div class="connector">
+    <div class="connector-col">
+      <div class="connector-line"></div>
+      <div class="connector-arrow"></div>
+    </div>
+    <div class="connector-label">→ slide window of 3</div>
+  </div>
+
+  <!-- Step 3: Trigrams -->
+  <div class="step coral">
+    <div class="step-label">Step 3 — Trigrams (N=3)</div>
+    <div class="step-sub">Sliding window of 3 consecutive tokens → 14 trigrams</div>
+    <div class="pills">
+      <span class="pill coral">What + Capital + of</span>
+      <span class="pill coral">Capital + of + India</span>
+      <span class="pill coral">of + India + ?</span>
+      <span class="pill coral">India + ? + And</span>
+      <span class="pill coral">? + And + Who</span>
+      <span class="pill coral">And + Who + is</span>
+      <span class="pill coral">Who + is + the</span>
+      <span class="pill coral">is + the + Prime</span>
+      <span class="pill coral">the + Prime + Minister</span>
+      <span class="pill coral">Prime + Minister + of</span>
+      <span class="pill coral">Minister + of + India</span>
+      <span class="pill coral">of + India + in</span>
+      <span class="pill coral">India + in + 2026</span>
+      <span class="pill coral">in + 2026 + ?</span>
+    </div>
+  </div>
+
+  <!-- Connector -->
+  <div class="connector">
+    <div class="connector-col">
+      <div class="connector-line"></div>
+      <div class="connector-arrow"></div>
+    </div>
+    <div class="connector-label">→ summary</div>
+  </div>
+
+  <!-- Summary -->
+  <div class="summary">
+    <div class="label">N-Gram Count Summary</div>
+    <div class="summary-cards">
+      <div class="sum-card blue">
+        <div class="sum-title">Tokens</div>
+        <div class="sum-count">16</div>
+      </div>
+      <div class="sum-card green">
+        <div class="sum-title">Bigrams (N=2)</div>
+        <div class="sum-count">15</div>
+      </div>
+      <div class="sum-card coral">
+        <div class="sum-title">Trigrams (N=3)</div>
+        <div class="sum-count">14</div>
+      </div>
+    </div>
+    <div class="formula">Rule: N-Gram count = Total tokens − (N − 1)</div>
+  </div>
+
+</div>
+
+<footer>NLP Pipeline — Tokenization &amp; N-Grams</footer>
+
+</body>
+</html>

@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LLM Output Generation Pipeline</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Sora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0b0d11;
+  --surface:#13161d;
+  --surface2:#1a1e28;
+  --border:rgba(255,255,255,0.07);
+  --border2:rgba(255,255,255,0.13);
+  --text:#e8e6e0;
+  --muted:#5c5a57;
+  --blue:#378ADD;--bl:#B5D4F4;--bf:rgba(55,138,221,.11);--bb:rgba(55,138,221,.32);
+  --green:#1D9E75;--gl:#9FE1CB;--gf:rgba(29,158,117,.11);--gb:rgba(29,158,117,.32);
+  --coral:#D85A30;--cl:#F5C4B3;--cf:rgba(216,90,48,.11);--cb:rgba(216,90,48,.32);
+  --purple:#7F77DD;--pl:#CECBF6;--pf:rgba(127,119,221,.11);--pb:rgba(127,119,221,.32);
+  --amber:#EF9F27;--al:#FAC775;--af:rgba(239,159,39,.11);--ab:rgba(239,159,39,.32);
+}
+
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'JetBrains Mono',monospace;}
+
+/* ROOT */
+.app{display:flex;flex-direction:column;width:100vw;height:100vh;overflow:hidden;}
+
+/* HEADER */
+.hdr{height:44px;min-height:44px;flex-shrink:0;display:flex;align-items:center;gap:14px;padding:0 20px;background:var(--surface);border-bottom:1px solid var(--border);overflow:hidden;}
+.hdr-title{font-family:'Sora',sans-serif;font-size:14px;font-weight:600;white-space:nowrap;letter-spacing:-.01em;}
+.hdr-query{font-size:9px;color:var(--bl);background:var(--bf);border:1px solid var(--bb);border-radius:5px;padding:3px 11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:520px;}
+.hdr-tag{margin-left:auto;font-size:8px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);white-space:nowrap;}
+
+/* BODY */
+.body{display:flex;flex:1;min-height:0;overflow:hidden;}
+
+/* LEFT PANEL — scrollable */
+.left{
+  width:320px;min-width:320px;
+  display:flex;flex-direction:column;
+  background:var(--surface);
+  border-right:1px solid var(--border);
+  overflow-y:auto;overflow-x:hidden;
+  padding:16px 14px;gap:10px;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(255,255,255,0.12) transparent;
+}
+.left::-webkit-scrollbar{width:5px;}
+.left::-webkit-scrollbar-track{background:transparent;}
+.left::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.12);border-radius:5px;}
+.left::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,0.25);}
+
+.plabel{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);flex-shrink:0;padding-bottom:4px;}
+
+.step{border-radius:10px;border:1px solid;padding:14px 15px;display:flex;flex-direction:column;gap:8px;flex-shrink:0;}
+.step.s1{background:var(--bf);border-color:var(--bb);}
+.step.s2{background:var(--gf);border-color:var(--gb);}
+.step.s3{background:var(--pf);border-color:var(--pb);}
+.step.s4{background:var(--af);border-color:var(--ab);}
+.step.ans{background:rgba(29,158,117,.1);border-color:rgba(29,158,117,.4);}
+
+.snum{font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;line-height:1;}
+.s1 .snum{color:var(--blue);}
+.s2 .snum{color:var(--green);}
+.s3 .snum{color:var(--purple);}
+.s4 .snum{color:var(--amber);}
+.ans .snum{color:var(--green);}
+
+.stitle{font-family:'Sora',sans-serif;font-size:14px;font-weight:600;color:var(--text);line-height:1.3;}
+.sdesc{font-size:10px;color:var(--muted);line-height:1.5;}
+
+.pills{display:flex;flex-wrap:wrap;gap:5px;}
+.pill{font-size:11px;font-weight:600;padding:4px 10px;border-radius:8px;line-height:1.5;white-space:nowrap;}
+.pill.b{background:rgba(55,138,221,.2);color:var(--bl);}
+.pill.g{background:rgba(29,158,117,.2);color:var(--gl);}
+.pill.p{background:rgba(127,119,221,.2);color:var(--pl);}
+.pill.a{background:rgba(239,159,39,.2);color:var(--al);}
+.pill.hi{border:1px solid currentColor;}
+
+/* Answer cards */
+.ans-row{display:flex;gap:8px;}
+.acard{flex:1;border-radius:9px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;}
+.acard.city{background:rgba(55,138,221,.18);border:1px solid rgba(55,138,221,.4);}
+.acard.pers{background:rgba(127,119,221,.18);border:1px solid rgba(127,119,221,.4);}
+.asub{font-size:10px;opacity:.65;}
+.aname{font-family:'Sora',sans-serif;font-size:16px;font-weight:600;line-height:1.2;}
+.asim{font-size:10px;margin-top:3px;opacity:.7;}
+.city .asub,.city .aname,.city .asim{color:var(--bl);}
+.pers .asub,.pers .aname,.pers .asim{color:var(--pl);}
+
+/* RIGHT PANEL */
+.right{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden;}
+
+/* Main content area — scrollable */
+.content{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:20px;display:flex;flex-direction:column;gap:16px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.08) transparent;}
+.content::-webkit-scrollbar{width:4px;}
+.content::-webkit-scrollbar-track{background:transparent;}
+.content::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:4px;}
+
+/* Stage cards */
+.stage{border-radius:10px;border:1px solid;padding:16px 18px;flex-shrink:0;}
+.stage.topk    {background:rgba(55,138,221,.07);  border-color:rgba(55,138,221,.25);}
+.stage.conf    {background:rgba(29,158,117,.07);  border-color:rgba(29,158,117,.25);}
+.stage.finetune{background:rgba(127,119,221,.07); border-color:rgba(127,119,221,.25);}
+.stage.sample  {background:rgba(239,159,39,.07);  border-color:rgba(239,159,39,.25);}
+.stage.output  {background:rgba(29,158,117,.08);  border-color:rgba(29,158,117,.4);}
+
+.stage-hdr{display:flex;align-items:baseline;gap:10px;margin-bottom:12px;}
+.stage-num{font-size:9px;letter-spacing:.15em;text-transform:uppercase;font-weight:600;white-space:nowrap;}
+.stage.topk    .stage-num{color:var(--blue);}
+.stage.conf    .stage-num{color:var(--green);}
+.stage.finetune .stage-num{color:var(--purple);}
+.stage.sample  .stage-num{color:var(--amber);}
+.stage.output  .stage-num{color:var(--green);}
+.stage-title{font-family:'Sora',sans-serif;font-size:13px;font-weight:600;color:var(--text);}
+.stage-desc{font-size:10px;color:var(--muted);margin-bottom:10px;line-height:1.5;}
+
+/* Top-K bar chart */
+.candidates{display:flex;flex-direction:column;gap:6px;}
+.cand{display:flex;align-items:center;gap:10px;}
+.cand-rank{font-size:9px;color:var(--muted);width:16px;flex-shrink:0;text-align:right;}
+.cand-label{font-size:11px;font-weight:600;width:130px;flex-shrink:0;color:var(--text);}
+.cand-bar-wrap{flex:1;height:20px;background:rgba(255,255,255,.05);border-radius:5px;overflow:hidden;position:relative;}
+.cand-bar{height:100%;border-radius:5px;transition:width .45s ease;}
+.cand-score{font-size:11px;font-weight:600;width:40px;text-align:right;flex-shrink:0;}
+
+.k-control{display:flex;align-items:center;gap:10px;margin-bottom:10px;padding:8px 12px;background:rgba(255,255,255,.04);border-radius:7px;border:1px solid var(--border);}
+.k-label{font-size:10px;color:var(--muted);white-space:nowrap;}
+.k-val{font-size:13px;font-weight:600;color:var(--bl);width:20px;text-align:center;}
+input[type=range].blue{accent-color:#378ADD;flex:1;}
+input[type=range].green{accent-color:#1D9E75;flex:1;}
+input[type=range].purple{accent-color:#7F77DD;flex:1;}
+input[type=range].amber{accent-color:#EF9F27;flex:1;}
+
+/* Confidence bars */
+.conf-rows{display:flex;flex-direction:column;gap:8px;}
+.conf-row{display:flex;align-items:center;gap:10px;}
+.conf-name{font-size:11px;font-weight:600;width:130px;flex-shrink:0;}
+.conf-bar-wrap{flex:1;height:14px;background:rgba(255,255,255,.05);border-radius:4px;overflow:hidden;}
+.conf-bar{height:100%;border-radius:4px;transition:width .35s ease;}
+.conf-pct{font-size:11px;font-weight:600;width:40px;text-align:right;flex-shrink:0;}
+.conf-threshold{font-size:9px;color:var(--muted);margin-top:6px;padding:5px 9px;background:rgba(255,255,255,.04);border-radius:5px;border:1px solid var(--border);}
+
+/* Knobs grid */
+.knobs{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.knob{display:flex;flex-direction:column;gap:5px;background:rgba(255,255,255,.04);border-radius:8px;padding:10px 12px;border:1px solid var(--border);}
+.knob-hdr{display:flex;justify-content:space-between;align-items:baseline;}
+.knob-name{font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;}
+.knob-val{font-size:13px;font-weight:600;color:var(--pl);}
+.knob-desc{font-size:9px;color:var(--muted);line-height:1.4;margin-top:2px;}
+
+/* Token stream */
+.token-stream{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
+.tok{font-size:11px;font-weight:600;padding:4px 10px;border-radius:12px;border:1px solid;transition:all .25s;cursor:default;}
+.tok.chosen{background:rgba(239,159,39,.2);border-color:rgba(239,159,39,.5);color:var(--al);}
+.tok.candidate{background:rgba(239,159,39,.06);border-color:rgba(239,159,39,.18);color:rgba(250,199,117,.5);}
+.tok.rejected{background:transparent;border-color:rgba(255,255,255,.07);color:rgba(255,255,255,.2);}
+.tok-legend{display:flex;gap:12px;margin-bottom:8px;}
+.tl{display:flex;align-items:center;gap:5px;font-size:9px;color:var(--muted);}
+.tl-dot{width:8px;height:8px;border-radius:50%;}
+
+/* Resample button */
+.resample-btn{
+  font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;
+  padding:7px 16px;border-radius:14px;
+  border:1.5px solid rgba(239,159,39,.45);
+  color:var(--al);background:rgba(239,159,39,.1);
+  cursor:pointer;transition:all .15s;margin-top:4px;display:inline-block;
+}
+.resample-btn:hover{background:rgba(239,159,39,.2);transform:scale(1.04);}
+.resample-btn:active{transform:scale(.97);}
+
+/* Final output */
+.out-cards{display:flex;gap:10px;margin-bottom:12px;}
+.ocard{flex:1;border-radius:9px;padding:12px 14px;display:flex;flex-direction:column;gap:3px;}
+.ocard.c1{background:rgba(55,138,221,.18);border:1px solid rgba(55,138,221,.4);}
+.ocard.c2{background:rgba(127,119,221,.18);border:1px solid rgba(127,119,221,.4);}
+.ocard-sub{font-size:9px;opacity:.65;}
+.ocard-name{font-family:'Sora',sans-serif;font-size:15px;font-weight:600;margin:2px 0;}
+.ocard-meta{font-size:9px;opacity:.7;}
+.c1 .ocard-sub,.c1 .ocard-name,.c1 .ocard-meta{color:var(--bl);}
+.c2 .ocard-sub,.c2 .ocard-name,.c2 .ocard-meta{color:var(--pl);}
+
+.response-box{background:rgba(255,255,255,.04);border-radius:8px;border:1px solid var(--border);padding:12px 14px;}
+.response-label{font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+.response-text{font-size:12px;color:var(--text);line-height:1.8;}
+.response-text .hl-blue{color:var(--bl);font-weight:600;}
+.response-text .hl-purple{color:var(--pl);font-weight:600;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="hdr">
+    <div class="hdr-title">LLM Output Generation Pipeline</div>
+    <div class="hdr-query">"What Capital of India? And Who is the Prime Minister of India in 2026?"</div>
+    <div class="hdr-tag">Post Vector DB · Generation Stage</div>
+  </div>
+
+  <div class="body">
+
+    <!-- LEFT SIDEBAR -->
+    <div class="left">
+      <div class="plabel">Generation stages</div>
+
+      <div class="step s1">
+        <div class="snum">Stage 1 — Top-K Retrieval</div>
+        <div class="stitle">Fetch K best candidates</div>
+        <div class="sdesc">After vector DB returns results, keep only the top K highest-similarity answers for further processing.</div>
+        <div class="pills">
+          <span class="pill b">K=5 candidates fetched</span>
+          <span class="pill b hi">New Delhi — 97%</span>
+          <span class="pill b hi">Narendra Modi — 96%</span>
+          <span class="pill b">Mumbai — 82%</span>
+        </div>
+      </div>
+
+      <div class="step s2">
+        <div class="snum">Stage 2 — Confidence scoring</div>
+        <div class="stitle">Score certainty per answer</div>
+        <div class="sdesc">Logit scores passed through softmax → confidence probabilities. Answers below threshold are dropped.</div>
+        <div class="pills">
+          <span class="pill g hi">New Delhi → 94% ✓</span>
+          <span class="pill g hi">Narendra Modi → 91% ✓</span>
+          <span class="pill g">Amit Shah → 38% ✗</span>
+        </div>
+      </div>
+
+      <div class="step s3">
+        <div class="snum">Stage 3 — Fine-tuning controls</div>
+        <div class="stitle">Shape generation behaviour</div>
+        <div class="sdesc">Temperature, Top-P, repetition penalty and max tokens all control how the LLM constructs the final response.</div>
+        <div class="pills">
+          <span class="pill p">Temperature 0.3</span>
+          <span class="pill p">Top-P 0.85</span>
+          <span class="pill p hi">Rep. penalty 1.2</span>
+          <span class="pill p">Max 128 tokens</span>
+        </div>
+      </div>
+
+      <div class="step s4">
+        <div class="snum">Stage 4 — Sampling</div>
+        <div class="stitle">Pick tokens from distribution</div>
+        <div class="sdesc">After Top-K + Top-P filtering, sample the next token from the trimmed probability distribution until EOS.</div>
+        <div class="pills">
+          <span class="pill a">Top-K filter applied</span>
+          <span class="pill a">Top-P nucleus trim</span>
+          <span class="pill a hi">Token sampled ✓</span>
+        </div>
+      </div>
+
+      <div class="step ans">
+        <div class="snum">Final Output — Ready for user</div>
+        <div class="ans-row">
+          <div class="acard city">
+            <div class="asub">Capital of India</div>
+            <div class="aname">New Delhi</div>
+            <div class="asim">confidence 94%</div>
+          </div>
+          <div class="acard pers">
+            <div class="asub">PM of India 2026</div>
+            <div class="aname">Narendra Modi</div>
+            <div class="asim">confidence 91%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Interactive stages -->
+    <div class="right">
+      <div class="content">
+
+        <!-- STAGE 1: TOP-K -->
+        <div class="stage topk">
+          <div class="stage-hdr">
+            <span class="stage-num">Stage 1 — Top-K Retriever</span>
+            <span class="stage-title">Fetch best candidate answers from vector DB</span>
+          </div>
+          <div class="stage-desc">Adjust K to control how many candidates are retrieved. Fewer = more precise. More = wider net but noisier.</div>
+          <div class="k-control">
+            <span class="k-label">K =</span>
+            <input type="range" class="blue" min="2" max="8" value="5" step="1" id="kSlider">
+            <span class="k-val" id="kVal">5</span>
+            <span class="k-label">candidates retrieved</span>
+          </div>
+          <div class="candidates" id="candidates"></div>
+        </div>
+
+        <!-- STAGE 2: CONFIDENCE -->
+        <div class="stage conf">
+          <div class="stage-hdr">
+            <span class="stage-num">Stage 2 — Confidence scoring</span>
+            <span class="stage-title">Score how certain the model is in each answer</span>
+          </div>
+          <div class="stage-desc">Raw logit scores → softmax → probability. Answers below the confidence threshold are dropped before generation begins.</div>
+          <div class="conf-rows">
+            <div class="conf-row">
+              <span class="conf-name" style="color:var(--bl)">New Delhi</span>
+              <div class="conf-bar-wrap"><div class="conf-bar" style="width:94%;background:#378ADD;"></div></div>
+              <span class="conf-pct" style="color:var(--bl)">94%</span>
+            </div>
+            <div class="conf-row">
+              <span class="conf-name" style="color:var(--pl)">Narendra Modi</span>
+              <div class="conf-bar-wrap"><div class="conf-bar" style="width:91%;background:#7F77DD;"></div></div>
+              <span class="conf-pct" style="color:var(--pl)">91%</span>
+            </div>
+            <div class="conf-row">
+              <span class="conf-name" style="color:var(--gl)">India</span>
+              <div class="conf-bar-wrap"><div class="conf-bar" style="width:78%;background:#1D9E75;"></div></div>
+              <span class="conf-pct" style="color:var(--gl)">78%</span>
+            </div>
+            <div class="conf-row">
+              <span class="conf-name" style="color:var(--muted)">Amit Shah</span>
+              <div class="conf-bar-wrap"><div class="conf-bar" style="width:38%;background:#5c5a57;"></div></div>
+              <span class="conf-pct" style="color:var(--muted)">38%</span>
+            </div>
+            <div class="conf-row">
+              <span class="conf-name" style="color:var(--muted)">Rahul Gandhi</span>
+              <div class="conf-bar-wrap"><div class="conf-bar" style="width:22%;background:#5c5a57;"></div></div>
+              <span class="conf-pct" style="color:var(--muted)">22%</span>
+            </div>
+          </div>
+          <div class="conf-threshold">Threshold: answers below 50% confidence are dropped — Amit Shah and Rahul Gandhi are excluded from generation</div>
+        </div>
+
+        <!-- STAGE 3: FINE-TUNING -->
+        <div class="stage finetune">
+          <div class="stage-hdr">
+            <span class="stage-num">Stage 3 — Fine-tuning controls</span>
+            <span class="stage-title">Shape the generation behaviour — adjust and see values update live</span>
+          </div>
+          <div class="stage-desc">These parameters directly control how the LLM decodes its next token at each step of generation.</div>
+          <div class="knobs">
+            <div class="knob">
+              <div class="knob-hdr">
+                <span class="knob-name">Temperature</span>
+                <span class="knob-val" id="tempVal">0.3</span>
+              </div>
+              <input type="range" class="purple" min="0" max="10" value="3" step="1" id="tempSlider" oninput="updateKnobs()">
+              <div class="knob-desc">Low = focused, deterministic answers. High = creative, unpredictable generation.</div>
+            </div>
+            <div class="knob">
+              <div class="knob-hdr">
+                <span class="knob-name">Top-P (nucleus)</span>
+                <span class="knob-val" id="topPVal">0.85</span>
+              </div>
+              <input type="range" class="purple" min="50" max="99" value="85" step="1" id="topPSlider" oninput="updateKnobs()">
+              <div class="knob-desc">Keeps tokens whose cumulative probability ≤ P. Trims long tail tokens.</div>
+            </div>
+            <div class="knob">
+              <div class="knob-hdr">
+                <span class="knob-name">Repetition penalty</span>
+                <span class="knob-val" id="repVal">1.2</span>
+              </div>
+              <input type="range" class="purple" min="10" max="20" value="12" step="1" id="repSlider" oninput="updateKnobs()">
+              <div class="knob-desc">Penalises tokens already generated. Prevents the model looping.</div>
+            </div>
+            <div class="knob">
+              <div class="knob-hdr">
+                <span class="knob-name">Max tokens</span>
+                <span class="knob-val" id="maxTokVal">128</span>
+              </div>
+              <input type="range" class="purple" min="32" max="512" value="128" step="32" id="maxTokSlider" oninput="updateKnobs()">
+              <div class="knob-desc">Hard cap on response length. Stops runaway generation.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STAGE 4: SAMPLING -->
+        <div class="stage sample">
+          <div class="stage-hdr">
+            <span class="stage-num">Stage 4 — Token sampling</span>
+            <span class="stage-title">Pick next token from the filtered probability distribution</span>
+          </div>
+          <div class="stage-desc">After Top-K and Top-P filtering, the model samples one token at a time until the full response is built.</div>
+          <div class="tok-legend">
+            <div class="tl"><div class="tl-dot" style="background:rgba(239,159,39,.7)"></div>Chosen token</div>
+            <div class="tl"><div class="tl-dot" style="background:rgba(239,159,39,.25)"></div>Candidate</div>
+            <div class="tl"><div class="tl-dot" style="background:rgba(255,255,255,.12)"></div>Rejected</div>
+          </div>
+          <div class="token-stream" id="tokenStream"></div>
+          <button class="resample-btn" onclick="resample()">Resample tokens</button>
+        </div>
+
+        <!-- FINAL OUTPUT -->
+        <div class="stage output">
+          <div class="stage-hdr">
+            <span class="stage-num">Final Output — Ready to show user</span>
+            <span class="stage-title">Assembled, decoded, confidence-verified response</span>
+          </div>
+          <div class="out-cards">
+            <div class="ocard c1">
+              <div class="ocard-sub">Capital of India</div>
+              <div class="ocard-name">New Delhi</div>
+              <div class="ocard-meta">confidence 94% · rank #1 · tokens 2</div>
+            </div>
+            <div class="ocard c2">
+              <div class="ocard-sub">Prime Minister of India 2026</div>
+              <div class="ocard-name">Narendra Modi</div>
+              <div class="ocard-meta">confidence 91% · rank #2 · tokens 3</div>
+            </div>
+          </div>
+          <div class="response-box">
+            <div class="response-label">Generated response text</div>
+            <div class="response-text">
+              The <span class="hl-blue">capital of India</span> is <span class="hl-blue">New Delhi</span>. As of 2026, the <span class="hl-purple">Prime Minister of India</span> is <span class="hl-purple">Narendra Modi</span>.
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const ALL_CANDIDATES=[
+  {label:'New Delhi',     score:.97,barColor:'rgba(55,138,221,.65)',  textColor:'#B5D4F4'},
+  {label:'Narendra Modi', score:.96,barColor:'rgba(127,119,221,.65)', textColor:'#CECBF6'},
+  {label:'Mumbai',        score:.82,barColor:'rgba(55,138,221,.38)',  textColor:'#85B7EB'},
+  {label:'India',         score:.78,barColor:'rgba(29,158,117,.55)',  textColor:'#9FE1CB'},
+  {label:'Amit Shah',     score:.61,barColor:'rgba(127,119,221,.32)', textColor:'#AFA9EC'},
+  {label:'Rahul Gandhi',  score:.45,barColor:'rgba(127,119,221,.22)', textColor:'#7a7799'},
+  {label:'Kolkata',       score:.38,barColor:'rgba(55,138,221,.2)',   textColor:'#5a7a99'},
+  {label:'Yogi Adityanath',score:.29,barColor:'rgba(127,119,221,.15)',textColor:'#4a4a70'},
+];
+
+function renderCandidates(){
+  const k=parseInt(document.getElementById('kSlider').value);
+  document.getElementById('kVal').textContent=k;
+  const list=ALL_CANDIDATES.slice(0,k);
+  const max=list[0].score;
+  document.getElementById('candidates').innerHTML=list.map((c,i)=>`
+    <div class="cand">
+      <span class="cand-rank">${i+1}</span>
+      <span class="cand-label" style="color:${c.textColor}">${c.label}</span>
+      <div class="cand-bar-wrap">
+        <div class="cand-bar" style="width:${(c.score/max*100).toFixed(0)}%;background:${c.barColor}"></div>
+      </div>
+      <span class="cand-score" style="color:${c.textColor}">${(c.score*100).toFixed(0)}%</span>
+    </div>`).join('');
+}
+document.getElementById('kSlider').addEventListener('input',renderCandidates);
+renderCandidates();
+
+function updateKnobs(){
+  document.getElementById('tempVal').textContent=(parseInt(document.getElementById('tempSlider').value)/10).toFixed(1);
+  document.getElementById('topPVal').textContent='0.'+document.getElementById('topPSlider').value;
+  document.getElementById('repVal').textContent=(parseInt(document.getElementById('repSlider').value)/10).toFixed(1);
+  document.getElementById('maxTokVal').textContent=document.getElementById('maxTokSlider').value;
+}
+updateKnobs();
+
+const CHOSEN=['The','capital','of','India','is','New','Delhi','.','As','of','2026',',','the','Prime','Minister','of','India','is','Narendra','Modi','.'];
+const CANDS=['therefore','however','additionally','specifically','notably','also','further'];
+const REJECTED=['was','were','has been','had','would','could','might','shall'];
+
+function resample(){
+  const all=[
+    ...CHOSEN.map(t=>({t,cls:'chosen'})),
+    ...CANDS.sort(()=>Math.random()-.5).slice(0,4).map(t=>({t,cls:'candidate'})),
+    ...REJECTED.sort(()=>Math.random()-.5).slice(0,5).map(t=>({t,cls:'rejected'})),
+  ].sort(()=>Math.random()-.5);
+  document.getElementById('tokenStream').innerHTML=all.map(x=>`<span class="tok ${x.cls}">${x.t}</span>`).join('');
+}
+resample();
+</script>
+</body>
+</html>

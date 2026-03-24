@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NLP Text Preprocessing Pipeline</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Sora:wght@400;500;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0f14;
+    --surface: #161920;
+    --border: rgba(255,255,255,0.07);
+    --text-primary: #eeecea;
+    --text-secondary: #8a8880;
+    --blue-light: #B5D4F4;
+    --blue-mid: #378ADD;
+    --blue-dark: #0C447C;
+    --green-light: #C0DD97;
+    --green-dark: #27500A;
+    --coral-light: #F5C4B3;
+    --coral-dark: #4A1B0C;
+    --coral-mid: #993C1D;
+    --purple-light: #CECBF6;
+    --purple-dark: #26215C;
+    --purple-mid: #534AB7;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text-primary);
+    font-family: 'Sora', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 48px 24px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  header h1 {
+    font-size: 13px;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.15em;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  header h2 {
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--text-primary);
+    letter-spacing: -0.02em;
+  }
+
+  .pipeline {
+    width: 100%;
+    max-width: 760px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  /* Raw input */
+  .raw-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+  }
+  .raw-box .label { font-size: 11px; font-family: 'JetBrains Mono', monospace; color: var(--text-secondary); margin-bottom: 6px; }
+  .raw-box .text  { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--text-primary); }
+
+  /* Arrow connector */
+  .connector {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0 6px 20px;
+  }
+  .connector .line {
+    width: 1px;
+    height: 28px;
+    background: rgba(255,255,255,0.12);
+    margin-left: 11px;
+    position: relative;
+  }
+  .connector .line::after {
+    content: '';
+    position: absolute;
+    bottom: -5px;
+    left: -4px;
+    border-left: 4.5px solid transparent;
+    border-right: 4.5px solid transparent;
+    border-top: 7px solid rgba(255,255,255,0.2);
+  }
+  .connector .op-label {
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text-secondary);
+    margin-left: 14px;
+    align-self: center;
+    padding-top: 4px;
+  }
+
+  /* Step cards */
+  .step {
+    border-radius: 10px;
+    padding: 16px 20px;
+    border: 1px solid;
+  }
+
+  .step .step-label {
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    margin-bottom: 10px;
+  }
+
+  .step.blue  { background: rgba(55,138,221,0.08); border-color: rgba(55,138,221,0.25); }
+  .step.blue .step-label { color: var(--blue-mid); }
+
+  .step.green { background: rgba(99,153,34,0.08); border-color: rgba(99,153,34,0.25); }
+  .step.green .step-label { color: #97C459; }
+
+  .step.coral { background: rgba(216,90,48,0.08); border-color: rgba(216,90,48,0.25); }
+  .step.coral .step-label { color: #F0997B; }
+
+  .step.purple { background: rgba(83,74,183,0.08); border-color: rgba(83,74,183,0.3); }
+  .step.purple .step-label { color: #AFA9EC; }
+
+  /* Token pills */
+  .tokens {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 4px;
+  }
+
+  .pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-weight: 600;
+  }
+
+  .pill.blue   { background: rgba(55,138,221,0.18); color: var(--blue-light); }
+  .pill.green  { background: rgba(99,153,34,0.18);  color: var(--green-light); }
+  .pill.coral  { background: rgba(216,90,48,0.22);  color: var(--coral-light); }
+  .pill.purple { background: rgba(83,74,183,0.22);  color: var(--purple-light); }
+
+  .removed-note {
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: rgba(240,153,123,0.7);
+    margin-bottom: 10px;
+  }
+
+  .lemma-note {
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: rgba(175,169,236,0.7);
+    margin-bottom: 10px;
+  }
+
+  /* Final output */
+  .final-box {
+    background: var(--surface);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 10px;
+    padding: 18px 20px;
+  }
+  .final-box .label {
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+  }
+  .final-box .output {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: #eeecea;
+  }
+  .final-box .output span { color: #AFA9EC; }
+
+  footer {
+    margin-top: 40px;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: rgba(255,255,255,0.2);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>NLP Pipeline</h1>
+  <h2>Text Preprocessing</h2>
+</header>
+
+<div class="pipeline">
+
+  <!-- Raw Input -->
+  <div class="raw-box">
+    <div class="label">RAW INPUT</div>
+    <div class="text">"What Capital of India ? And Who is the Prime Minister of India in 2026 ?"</div>
+  </div>
+
+  <!-- Step 1 -->
+  <div class="connector">
+    <div class="line"></div>
+    <div class="op-label">→ lowercase</div>
+  </div>
+  <div class="step blue">
+    <div class="step-label">STEP 1 — LOWERCASING</div>
+    <div class="tokens">
+      <span class="pill blue">what</span>
+      <span class="pill blue">capital</span>
+      <span class="pill blue">of</span>
+      <span class="pill blue">india</span>
+      <span class="pill blue">?</span>
+      <span class="pill blue">and</span>
+      <span class="pill blue">who</span>
+      <span class="pill blue">is</span>
+      <span class="pill blue">the</span>
+      <span class="pill blue">prime</span>
+      <span class="pill blue">minister</span>
+      <span class="pill blue">of</span>
+      <span class="pill blue">india</span>
+      <span class="pill blue">in</span>
+      <span class="pill blue">2026</span>
+      <span class="pill blue">?</span>
+    </div>
+  </div>
+
+  <!-- Step 2 -->
+  <div class="connector">
+    <div class="line"></div>
+    <div class="op-label">→ punctuation removal</div>
+  </div>
+  <div class="step blue">
+    <div class="step-label">STEP 2 — PUNCTUATION REMOVAL</div>
+    <div class="tokens">
+      <span class="pill blue">what</span>
+      <span class="pill blue">capital</span>
+      <span class="pill blue">of</span>
+      <span class="pill blue">india</span>
+      <span class="pill blue">and</span>
+      <span class="pill blue">who</span>
+      <span class="pill blue">is</span>
+      <span class="pill blue">the</span>
+      <span class="pill blue">prime</span>
+      <span class="pill blue">minister</span>
+      <span class="pill blue">of</span>
+      <span class="pill blue">india</span>
+      <span class="pill blue">in</span>
+      <span class="pill blue">2026</span>
+    </div>
+  </div>
+
+  <!-- Step 3 -->
+  <div class="connector">
+    <div class="line"></div>
+    <div class="op-label">→ tokenize</div>
+  </div>
+  <div class="step green">
+    <div class="step-label">STEP 3 — TOKENIZATION</div>
+    <div class="tokens">
+      <span class="pill green">what</span>
+      <span class="pill green">capital</span>
+      <span class="pill green">of</span>
+      <span class="pill green">india</span>
+      <span class="pill green">and</span>
+      <span class="pill green">who</span>
+      <span class="pill green">is</span>
+      <span class="pill green">the</span>
+      <span class="pill green">prime</span>
+      <span class="pill green">minister</span>
+      <span class="pill green">of</span>
+      <span class="pill green">india</span>
+      <span class="pill green">in</span>
+      <span class="pill green">2026</span>
+    </div>
+  </div>
+
+  <!-- Step 4 -->
+  <div class="connector">
+    <div class="line"></div>
+    <div class="op-label">→ stop-word removal</div>
+  </div>
+  <div class="step coral">
+    <div class="step-label">STEP 4 — STOP-WORD REMOVAL</div>
+    <div class="removed-note">removed → what, of, and, who, is, the, of, in</div>
+    <div class="tokens">
+      <span class="pill coral">capital</span>
+      <span class="pill coral">india</span>
+      <span class="pill coral">prime</span>
+      <span class="pill coral">minister</span>
+      <span class="pill coral">india</span>
+      <span class="pill coral">2026</span>
+    </div>
+  </div>
+
+  <!-- Step 5 -->
+  <div class="connector">
+    <div class="line"></div>
+    <div class="op-label">→ lemmatize</div>
+  </div>
+  <div class="step purple">
+    <div class="step-label">STEP 5 — LEMMATIZATION</div>
+    <div class="lemma-note">capital→capital &nbsp; india→india &nbsp; prime→prime &nbsp; minister→minister &nbsp; 2026→2026</div>
+    <div class="tokens">
+      <span class="pill purple">capital</span>
+      <span class="pill purple">india</span>
+      <span class="pill purple">prime</span>
+      <span class="pill purple">minister</span>
+      <span class="pill purple">india</span>
+      <span class="pill purple">2026</span>
+    </div>
+  </div>
+
+  <!-- Final Output -->
+  <div class="connector">
+    <div class="line"></div>
+    <div class="op-label">→ final output</div>
+  </div>
+  <div class="final-box">
+    <div class="label">CLEANED TOKENS</div>
+    <div class="output">[ <span>"capital"</span>, <span>"india"</span>, <span>"prime"</span>, <span>"minister"</span>, <span>"india"</span>, <span>"2026"</span> ]</div>
+  </div>
+
+</div>
+
+<footer>NLP Text Preprocessing Pipeline</footer>
+
+</body>
+</html>
