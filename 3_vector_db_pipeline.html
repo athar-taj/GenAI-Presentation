@@ -1,524 +1,1260 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Vector DB — NLP Embedding Pipeline</title>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Sora:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{
-  --bg:#0b0d11;
-  --surface:#13161d;
-  --surface2:#1a1e28;
-  --border:rgba(255,255,255,0.07);
-  --text:#e8e6e0;
-  --muted:#5c5a57;
-  --blue:#378ADD;--bl:#B5D4F4;--bf:rgba(55,138,221,.12);--bb:rgba(55,138,221,.32);
-  --green:#1D9E75;--gl:#9FE1CB;--gf:rgba(29,158,117,.12);--gb:rgba(29,158,117,.32);
-  --coral:#D85A30;--cl:#F5C4B3;--cf:rgba(216,90,48,.12);--cb:rgba(216,90,48,.32);
-  --purple:#7F77DD;--pl:#CECBF6;--pf:rgba(127,119,221,.12);--pb:rgba(127,119,221,.32);
-  --amber:#EF9F27;--al:#FAC775;--af:rgba(239,159,39,.12);--ab:rgba(239,159,39,.32);
-}
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vector DB — NLP Embedding Pipeline</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Sora:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      :root {
+        --bg: #0b0d11;
+        --surface: #13161d;
+        --surface2: #1a1e28;
+        --border: rgba(255, 255, 255, 0.07);
+        --text: #e8e6e0;
+        --muted: #5c5a57;
+        --blue: #378add;
+        --bl: #b5d4f4;
+        --bf: rgba(55, 138, 221, 0.12);
+        --bb: rgba(55, 138, 221, 0.32);
+        --green: #1d9e75;
+        --gl: #9fe1cb;
+        --gf: rgba(29, 158, 117, 0.12);
+        --gb: rgba(29, 158, 117, 0.32);
+        --coral: #d85a30;
+        --cl: #f5c4b3;
+        --cf: rgba(216, 90, 48, 0.12);
+        --cb: rgba(216, 90, 48, 0.32);
+        --purple: #7f77dd;
+        --pl: #cecbf6;
+        --pf: rgba(127, 119, 221, 0.12);
+        --pb: rgba(127, 119, 221, 0.32);
+        --amber: #ef9f27;
+        --al: #fac775;
+        --af: rgba(239, 159, 39, 0.12);
+        --ab: rgba(239, 159, 39, 0.32);
+      }
 
-html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'JetBrains Mono',monospace;}
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "JetBrains Mono", monospace;
+      }
 
-/* ═══ ROOT ═══ */
-.app{display:flex;flex-direction:column;width:100vw;height:100vh;overflow:hidden;}
+      /* ═══ ROOT ═══ */
+      .app {
+        display: flex;
+        flex-direction: column;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
 
-/* ═══ HEADER — 44px fixed ═══ */
-.hdr{
-  height:44px;min-height:44px;flex-shrink:0;
-  display:flex;align-items:center;gap:14px;
-  padding:0 20px;
-  background:var(--surface);
-  border-bottom:1px solid var(--border);
-  overflow:hidden;
-}
-.hdr-title{font-family:'Sora',sans-serif;font-size:14px;font-weight:600;white-space:nowrap;letter-spacing:-.01em;}
-.hdr-query{
-  font-size:10px;color:var(--bl);
-  background:var(--bf);border:1px solid var(--bb);
-  border-radius:5px;padding:3px 11px;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  max-width:520px;
-}
-.hdr-tag{margin-left:auto;font-size:8px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);white-space:nowrap;}
+      /* ═══ HEADER — 44px fixed ═══ */
+      .hdr {
+        height: 44px;
+        min-height: 44px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 0 20px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        overflow: hidden;
+      }
+      .hdr-title {
+        font-family: "Sora", sans-serif;
+        font-size: 14px;
+        font-weight: 600;
+        white-space: nowrap;
+        letter-spacing: -0.01em;
+      }
+      .hdr-query {
+        font-size: 10px;
+        color: var(--bl);
+        background: var(--bf);
+        border: 1px solid var(--bb);
+        border-radius: 5px;
+        padding: 3px 11px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 520px;
+      }
+      .hdr-tag {
+        margin-left: auto;
+        font-size: 8px;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: var(--muted);
+        white-space: nowrap;
+      }
 
-/* ═══ BODY ROW ═══ */
-.body{display:flex;flex:1;min-height:0;overflow:hidden;}
+      /* ═══ BODY ROW ═══ */
+      .body {
+        display: flex;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+      }
 
-/* ═══ LEFT PANEL — 320px, SCROLLABLE ═══ */
-.left{
-  width:320px;min-width:320px;
-  display:flex;flex-direction:column;
-  background:var(--surface);
-  border-right:1px solid var(--border);
-  overflow-y:auto;
-  overflow-x:hidden;
-  padding:16px 14px;
-  gap:10px;
-  scrollbar-width:thin;
-  scrollbar-color:rgba(255,255,255,0.12) transparent;
-}
-.left::-webkit-scrollbar{width:5px;}
-.left::-webkit-scrollbar-track{background:transparent;}
-.left::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.12);border-radius:5px;}
-.left::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,0.25);}
+      /* ═══ LEFT PANEL — 320px, SCROLLABLE ═══ */
+      .left {
+        width: 320px;
+        min-width: 320px;
+        display: flex;
+        flex-direction: column;
+        background: var(--surface);
+        border-right: 1px solid var(--border);
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 16px 14px;
+        gap: 10px;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
+      }
+      .left::-webkit-scrollbar {
+        width: 5px;
+      }
+      .left::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      .left::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.12);
+        border-radius: 5px;
+      }
+      .left::-webkit-scrollbar-thumb:hover {
+        background: rgba(255, 255, 255, 0.25);
+      }
 
-.plabel{
-  font-size:10px;letter-spacing:.2em;text-transform:uppercase;
-  color:var(--muted);flex-shrink:0;padding-bottom:4px;
-}
+      .plabel {
+        font-size: 10px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--muted);
+        flex-shrink: 0;
+        padding-bottom: 4px;
+      }
 
-/* Steps — natural height, scrollable content */
-.step{
-  border-radius:10px;border:1px solid;
-  padding:14px 15px;
-  display:flex;flex-direction:column;gap:8px;
-  flex-shrink:0;
-}
-.step.s1{background:var(--bf);border-color:var(--bb);}
-.step.s2{background:var(--gf);border-color:var(--gb);}
-.step.s3{background:var(--cf);border-color:var(--cb);}
-.step.s4{background:var(--pf);border-color:var(--pb);}
-.step.ans{background:rgba(29,158,117,.1);border-color:rgba(29,158,117,.4);}
+      /* Steps — natural height, scrollable content */
+      .step {
+        border-radius: 10px;
+        border: 1px solid;
+        padding: 14px 15px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+      .step.s1 {
+        background: var(--bf);
+        border-color: var(--bb);
+      }
+      .step.s2 {
+        background: var(--gf);
+        border-color: var(--gb);
+      }
+      .step.s3 {
+        background: var(--cf);
+        border-color: var(--cb);
+      }
+      .step.s4 {
+        background: var(--pf);
+        border-color: var(--pb);
+      }
+      .step.ans {
+        background: rgba(29, 158, 117, 0.1);
+        border-color: rgba(29, 158, 117, 0.4);
+      }
 
-.snum{font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;line-height:1;}
-.s1 .snum{color:var(--blue);}
-.s2 .snum{color:var(--green);}
-.s3 .snum{color:var(--coral);}
-.s4 .snum{color:var(--purple);}
-.ans .snum{color:var(--green);}
+      .snum {
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        font-weight: 600;
+        line-height: 1;
+      }
+      .s1 .snum {
+        color: var(--blue);
+      }
+      .s2 .snum {
+        color: var(--green);
+      }
+      .s3 .snum {
+        color: var(--coral);
+      }
+      .s4 .snum {
+        color: var(--purple);
+      }
+      .ans .snum {
+        color: var(--green);
+      }
 
-.stitle{font-family:'Sora',sans-serif;font-size:14px;font-weight:600;color:var(--text);line-height:1.3;}
+      .stitle {
+        font-family: "Sora", sans-serif;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text);
+        line-height: 1.3;
+      }
 
-.pills{display:flex;flex-wrap:wrap;gap:5px;}
-.pill{font-size:11px;font-weight:600;padding:4px 10px;border-radius:8px;line-height:1.5;white-space:nowrap;}
-.pill.b{background:rgba(55,138,221,.2);color:var(--bl);}
-.pill.g{background:rgba(29,158,117,.2);color:var(--gl);}
-.pill.c{background:rgba(216,90,48,.2);color:var(--cl);}
-.pill.p{background:rgba(127,119,221,.2);color:var(--pl);}
-.pill.hi{border:1px solid currentColor;}
+      .pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+      }
+      .pill {
+        font-size: 11px;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: 8px;
+        line-height: 1.5;
+        white-space: nowrap;
+      }
+      .pill.b {
+        background: rgba(55, 138, 221, 0.2);
+        color: var(--bl);
+      }
+      .pill.g {
+        background: rgba(29, 158, 117, 0.2);
+        color: var(--gl);
+      }
+      .pill.c {
+        background: rgba(216, 90, 48, 0.2);
+        color: var(--cl);
+      }
+      .pill.p {
+        background: rgba(127, 119, 221, 0.2);
+        color: var(--pl);
+      }
+      .pill.hi {
+        border: 1px solid currentColor;
+      }
 
-.ans-row{display:flex;gap:8px;}
-.acard{flex:1;border-radius:9px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;}
-.acard.city{background:rgba(55,138,221,.18);border:1px solid rgba(55,138,221,.4);}
-.acard.pers{background:rgba(127,119,221,.18);border:1px solid rgba(127,119,221,.4);}
-.asub{font-size:10px;opacity:.65;}
-.aname{font-family:'Sora',sans-serif;font-size:16px;font-weight:600;line-height:1.2;}
-.asim{font-size:10px;margin-top:3px;opacity:.7;}
-.city .asub,.city .aname,.city .asim{color:var(--bl);}
-.pers .asub,.pers .aname,.pers .asim{color:var(--pl);}
+      .ans-row {
+        display: flex;
+        gap: 8px;
+      }
+      .acard {
+        flex: 1;
+        border-radius: 9px;
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .acard.city {
+        background: rgba(55, 138, 221, 0.18);
+        border: 1px solid rgba(55, 138, 221, 0.4);
+      }
+      .acard.pers {
+        background: rgba(127, 119, 221, 0.18);
+        border: 1px solid rgba(127, 119, 221, 0.4);
+      }
+      .asub {
+        font-size: 10px;
+        opacity: 0.65;
+      }
+      .aname {
+        font-family: "Sora", sans-serif;
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 1.2;
+      }
+      .asim {
+        font-size: 10px;
+        margin-top: 3px;
+        opacity: 0.7;
+      }
+      .city .asub,
+      .city .aname,
+      .city .asim {
+        color: var(--bl);
+      }
+      .pers .asub,
+      .pers .aname,
+      .pers .asim {
+        color: var(--pl);
+      }
 
-/* ═══ RIGHT PANEL ═══ */
-.right{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden;}
+      /* ═══ RIGHT PANEL ═══ */
+      .right {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
 
-/* Canvas fills all space above bottom bar */
-.cw{flex:1;min-height:0;position:relative;overflow:hidden;}
-canvas#vc{display:block;width:100%;height:100%;cursor:crosshair;}
-.cbadge{position:absolute;top:10px;left:12px;font-size:8px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);pointer-events:none;}
-.cvec{position:absolute;top:10px;right:12px;font-size:8px;color:rgba(55,138,221,.4);pointer-events:none;}
+      /* Canvas fills all space above bottom bar */
+      .cw {
+        flex: 1;
+        min-height: 0;
+        position: relative;
+        overflow: hidden;
+      }
+      canvas#vc {
+        display: block;
+        width: 100%;
+        height: 100%;
+        cursor: crosshair;
+      }
+      .cbadge {
+        position: absolute;
+        top: 10px;
+        left: 12px;
+        font-size: 8px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+        pointer-events: none;
+      }
+      .cvec {
+        position: absolute;
+        top: 10px;
+        right: 12px;
+        font-size: 8px;
+        color: rgba(55, 138, 221, 0.4);
+        pointer-events: none;
+      }
 
-/* ═══ BOTTOM BAR — 90px fixed, prominent buttons ═══ */
-.bbar{
-  height:90px;min-height:90px;flex-shrink:0;
-  border-top:1px solid var(--border);
-  background:var(--surface);
-  display:flex;
-  flex-direction:column;
-  justify-content:center;
-  gap:8px;
-  padding:10px 18px;
-}
+      /* ═══ BOTTOM BAR — 90px fixed, prominent buttons ═══ */
+      .bbar {
+        height: 90px;
+        min-height: 90px;
+        flex-shrink: 0;
+        border-top: 1px solid var(--border);
+        background: var(--surface);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px 18px;
+      }
 
-.bbar-top{display:flex;align-items:center;gap:8px;}
-.blabel{font-size:8px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);white-space:nowrap;flex-shrink:0;}
+      .bbar-top {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .blabel {
+        font-size: 8px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--muted);
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
 
-/* ── Query Buttons — prominent, easy to see ── */
-.qbtns{display:flex;flex-wrap:wrap;gap:6px;}
-.qbtn{
-  font-family:'JetBrains Mono',monospace;
-  font-size:11px;
-  font-weight:600;
-  padding:6px 14px;
-  border-radius:20px;
-  border:1.5px solid;
-  cursor:pointer;
-  background:transparent;
-  transition:all .18s ease;
-  white-space:nowrap;
-  line-height:1;
-}
-.qbtn:hover{transform:scale(1.06);filter:brightness(1.2);}
-.qbtn:active{transform:scale(.96);}
-.qbtn:not(.active){
-  opacity:.38;
-  background:transparent;
-}
-.qbtn.active{
-  opacity:1;
-  filter:brightness(1.1);
-}
+      /* ── Query Buttons — prominent, easy to see ── */
+      .qbtns {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .qbtn {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 6px 14px;
+        border-radius: 20px;
+        border: 1.5px solid;
+        cursor: pointer;
+        background: transparent;
+        transition: all 0.18s ease;
+        white-space: nowrap;
+        line-height: 1;
+      }
+      .qbtn:hover {
+        transform: scale(1.06);
+        filter: brightness(1.2);
+      }
+      .qbtn:active {
+        transform: scale(0.96);
+      }
+      .qbtn:not(.active) {
+        opacity: 0.38;
+        background: transparent;
+      }
+      .qbtn.active {
+        opacity: 1;
+        filter: brightness(1.1);
+      }
 
-/* Color per category — same color for all, just driven by data */
-.qbtn.query  {border-color:#EF9F27;color:#FAC775;}
-.qbtn.city   {border-color:#85B7EB;color:#B5D4F4;}
-.qbtn.person {border-color:#AFA9EC;color:#CECBF6;}
-.qbtn.country{border-color:#5DCAA5;color:#9FE1CB;}
-.qbtn.fruit  {border-color:#F0997B;color:#F5C4B3;}
-.qbtn.sport  {border-color:#EF9F27;color:#FAC775;}
+      /* Color per category — same color for all, just driven by data */
+      .qbtn.query {
+        border-color: #ef9f27;
+        color: #fac775;
+      }
+      .qbtn.city {
+        border-color: #85b7eb;
+        color: #b5d4f4;
+      }
+      .qbtn.person {
+        border-color: #afa9ec;
+        color: #cecbf6;
+      }
+      .qbtn.country {
+        border-color: #5dcaa5;
+        color: #9fe1cb;
+      }
+      .qbtn.fruit {
+        border-color: #f0997b;
+        color: #f5c4b3;
+      }
+      .qbtn.sport {
+        border-color: #ef9f27;
+        color: #fac775;
+      }
 
-.qbtn.active.query  {background:rgba(239,159,39,.15);}
-.qbtn.active.city   {background:rgba(133,183,235,.12);}
-.qbtn.active.person {background:rgba(175,169,236,.12);}
-.qbtn.active.country{background:rgba(93,202,165,.12);}
-.qbtn.active.fruit  {background:rgba(240,153,123,.12);}
-.qbtn.active.sport  {background:rgba(239,159,39,.12);}
+      .qbtn.active.query {
+        background: rgba(239, 159, 39, 0.15);
+      }
+      .qbtn.active.city {
+        background: rgba(133, 183, 235, 0.12);
+      }
+      .qbtn.active.person {
+        background: rgba(175, 169, 236, 0.12);
+      }
+      .qbtn.active.country {
+        background: rgba(93, 202, 165, 0.12);
+      }
+      .qbtn.active.fruit {
+        background: rgba(240, 153, 123, 0.12);
+      }
+      .qbtn.active.sport {
+        background: rgba(239, 159, 39, 0.12);
+      }
 
-/* Results row */
-.bbar-bot{display:flex;align-items:center;gap:8px;}
-.ritems{display:flex;flex-wrap:wrap;gap:5px;align-items:center;}
-.ritem{
-  font-size:10px;font-weight:600;
-  padding:4px 11px;
-  border-radius:12px;
-  border:1px solid transparent;
-  animation:fi .22s ease;
-  white-space:nowrap;
-}
-@keyframes fi{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
-.ritem .sim{font-size:9px;opacity:.6;margin-left:3px;}
-.rnone{font-size:10px;color:var(--muted);font-style:italic;}
-</style>
-</head>
-<body>
-<div class="app">
+      /* Results row */
+      .bbar-bot {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .ritems {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        align-items: center;
+      }
+      .ritem {
+        font-size: 10px;
+        font-weight: 600;
+        padding: 4px 11px;
+        border-radius: 12px;
+        border: 1px solid transparent;
+        animation: fi 0.22s ease;
+        white-space: nowrap;
+      }
+      @keyframes fi {
+        from {
+          opacity: 0;
+          transform: translateY(3px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      .ritem .sim {
+        font-size: 9px;
+        opacity: 0.6;
+        margin-left: 3px;
+      }
+      .rnone {
+        font-size: 10px;
+        color: var(--muted);
+        font-style: italic;
+      }
 
-  <!-- HEADER -->
-  <div class="hdr">
-    <div class="hdr-title">Vector DB · NLP Pipeline</div>
-    <div class="hdr-query">"What Capital of India? And Who is the Prime Minister of India in 2026?"</div>
-    <div class="hdr-tag">300-dim Embedding Space</div>
-  </div>
-
-  <div class="body">
-
-    <!-- LEFT — scrollable sidebar -->
-    <div class="left">
-      <div class="plabel">Processing pipeline</div>
-
-      <div class="step s1">
-        <div class="snum">Step 1 — Embedding</div>
-        <div class="stitle">Vector creation</div>
-        <div class="pills">
-          <span class="pill b">Capital → [0.52, 5.12…]</span>
-          <span class="pill b hi">India → [4.20, 1.10…]</span>
-          <span class="pill b hi">Prime → [3.91, 6.44…]</span>
-          <span class="pill b hi">Minister → [3.88, 6.51…]</span>
-          <span class="pill b">2026 → [0.01, 9.99…]</span>
+      /* ── Page Navigation ── */
+      .nav-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        text-decoration: none;
+        color: var(--muted);
+        padding: 5px 13px;
+        border-radius: 20px;
+        border: 1.5px solid rgba(255, 255, 255, 0.1);
+        background: transparent;
+        transition: color 0.18s, border-color 0.18s, background 0.18s;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .nav-link:hover {
+        color: var(--text);
+        border-color: rgba(55, 138, 221, 0.5);
+        background: rgba(55, 138, 221, 0.1);
+      }
+      .nav-links {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .nav-page-ind {
+        font-size: 9px;
+        letter-spacing: 0.12em;
+        color: rgba(255,255,255,0.2);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <!-- HEADER -->
+      <div class="hdr">
+        <div class="hdr-title">Vector DB · NLP Pipeline</div>
+        <div class="hdr-query">
+          "What Capital of India? And Who is the Prime Minister of India in
+          2026?"
         </div>
+        <div class="hdr-tag">300-dim Embedding Space</div>
       </div>
 
-      <div class="step s2">
-        <div class="snum">Step 2 — Occurrence</div>
-        <div class="stitle">Check word frequency</div>
-        <div class="pills">
-          <span class="pill g">What / And / is — high noise</span>
-          <span class="pill g hi">India — medium freq</span>
-          <span class="pill g hi">Prime Minister — medium</span>
-          <span class="pill g hi">2026 — rare ★</span>
-        </div>
-      </div>
+      <div class="body">
+        <!-- LEFT — scrollable sidebar -->
+        <div class="left">
+          <div class="plabel">Processing pipeline</div>
 
-      <div class="step s3">
-        <div class="snum">Step 3 — TF-IDF</div>
-        <div class="stitle">Ignore common · focus rare</div>
-        <div class="pills">
-          <span class="pill c">What / And → 0.01 ignored</span>
-          <span class="pill c">India → 0.38</span>
-          <span class="pill c hi">Prime Minister → 0.72</span>
-          <span class="pill c hi">2026 → 0.94 ★</span>
-        </div>
-      </div>
-
-      <div class="step s4">
-        <div class="snum">Step 4 — Dictionary</div>
-        <div class="stitle">Expand related terms</div>
-        <div class="pills">
-          <span class="pill p">India → Bharat, भारत</span>
-          <span class="pill p hi">Capital of India → New Delhi ★</span>
-          <span class="pill p hi">PM India 2026 → Narendra Modi ★</span>
-        </div>
-      </div>
-
-      <div class="step ans">
-        <div class="snum">Vector DB Answer</div>
-        <div class="ans-row">
-          <div class="acard city">
-            <div class="asub">Capital of India</div>
-            <div class="aname">New Delhi</div>
-            <div class="asim">similarity 0.97</div>
+          <div class="step s1">
+            <div class="snum">Step 1 — Embedding</div>
+            <div class="stitle">Vector creation</div>
+            <div class="pills">
+              <span class="pill b">Capital → [0.52, 5.12…]</span>
+              <span class="pill b hi">India → [4.20, 1.10…]</span>
+              <span class="pill b hi">Prime → [3.91, 6.44…]</span>
+              <span class="pill b hi">Minister → [3.88, 6.51…]</span>
+              <span class="pill b">2026 → [0.01, 9.99…]</span>
+            </div>
           </div>
-          <div class="acard pers">
-            <div class="asub">PM of India 2026</div>
-            <div class="aname">Narendra Modi</div>
-            <div class="asim">similarity 0.96</div>
+
+          <div class="step s2">
+            <div class="snum">Step 2 — Occurrence</div>
+            <div class="stitle">Check word frequency</div>
+            <div class="pills">
+              <span class="pill g">What / And / is — high noise</span>
+              <span class="pill g hi">India — medium freq</span>
+              <span class="pill g hi">Prime Minister — medium</span>
+              <span class="pill g hi">2026 — rare ★</span>
+            </div>
+          </div>
+
+          <div class="step s3">
+            <div class="snum">Step 3 — TF-IDF</div>
+            <div class="stitle">Ignore common · focus rare</div>
+            <div class="pills">
+              <span class="pill c">What / And → 0.01 ignored</span>
+              <span class="pill c">India → 0.38</span>
+              <span class="pill c hi">Prime Minister → 0.72</span>
+              <span class="pill c hi">2026 → 0.94 ★</span>
+            </div>
+          </div>
+
+          <div class="step s4">
+            <div class="snum">Step 4 — Dictionary</div>
+            <div class="stitle">Expand related terms</div>
+            <div class="pills">
+              <span class="pill p">India → Bharat, भारत</span>
+              <span class="pill p hi">Capital of India → New Delhi ★</span>
+              <span class="pill p hi">PM India 2026 → Narendra Modi ★</span>
+            </div>
+          </div>
+
+          <div class="step ans">
+            <div class="snum">Vector DB Answer</div>
+            <div class="ans-row">
+              <div class="acard city">
+                <div class="asub">Capital of India</div>
+                <div class="aname">New Delhi</div>
+                <div class="asim">similarity 0.97</div>
+              </div>
+              <div class="acard pers">
+                <div class="asub">PM of India 2026</div>
+                <div class="aname">Narendra Modi</div>
+                <div class="asim">similarity 0.96</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT -->
+        <div class="right">
+          <div class="cw">
+            <canvas id="vc"></canvas>
+            <div class="cbadge">300-dim vector space — 2D PCA projection</div>
+            <div class="cvec">[0.52, 5.12, 9.31…]</div>
+          </div>
+
+          <!-- BOTTOM BAR — bigger, clearer buttons, no legend -->
+          <div class="bbar">
+            <div class="bbar-top">
+              <div class="blabel">Search →</div>
+              <div class="qbtns" id="qrow"></div>
+              <div class="nav-links">
+                <a class="nav-link" href="2_tokenization_ngrams_india_prompt.html">&larr; Prev</a>
+                <span class="nav-page-ind">03 / 04</span>
+                <a class="nav-link" href="4_llm_output_generation_pipeline.html">Next &rarr;</a>
+              </div>
+            </div>
+            <div class="bbar-bot">
+              <div class="blabel">Results →</div>
+              <div class="ritems" id="results">
+                <span class="rnone"
+                  >click a word above to search the vector space</span
+                >
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- RIGHT -->
-    <div class="right">
+    <script>
+      const NODES = [
+        {
+          id: "QUERY",
+          label: "Query vector",
+          x: 0.5,
+          y: 0.4,
+          r: 13,
+          cat: "query",
+          desc: "Capital + India + Prime Minister + 2026",
+        },
+        {
+          id: "Delhi",
+          label: "New Delhi",
+          x: 0.39,
+          y: 0.33,
+          r: 13,
+          cat: "city",
+          desc: "Capital of India · sim 0.97",
+        },
+        {
+          id: "Modi",
+          label: "Narendra Modi",
+          x: 0.61,
+          y: 0.33,
+          r: 13,
+          cat: "person",
+          desc: "PM of India 2026 · sim 0.96",
+        },
+        {
+          id: "Mumbai",
+          label: "Mumbai",
+          x: 0.31,
+          y: 0.43,
+          r: 9,
+          cat: "city",
+          desc: "City in India",
+        },
+        {
+          id: "Kolkata",
+          label: "Kolkata",
+          x: 0.34,
+          y: 0.26,
+          r: 7,
+          cat: "city",
+          desc: "City in India",
+        },
+        {
+          id: "Chennai",
+          label: "Chennai",
+          x: 0.25,
+          y: 0.38,
+          r: 7,
+          cat: "city",
+          desc: "City in India",
+        },
+        {
+          id: "Bangalore",
+          label: "Bangalore",
+          x: 0.29,
+          y: 0.5,
+          r: 6,
+          cat: "city",
+          desc: "City in India",
+        },
+        {
+          id: "Hyderabad",
+          label: "Hyderabad",
+          x: 0.22,
+          y: 0.46,
+          r: 5,
+          cat: "city",
+          desc: "City in India",
+        },
+        {
+          id: "PM_UK",
+          label: "UK PM",
+          x: 0.69,
+          y: 0.27,
+          r: 7,
+          cat: "person",
+          desc: "Prime Minister of UK",
+        },
+        {
+          id: "Macron",
+          label: "Macron",
+          x: 0.73,
+          y: 0.36,
+          r: 7,
+          cat: "person",
+          desc: "President of France",
+        },
+        {
+          id: "Trump",
+          label: "Donald Trump",
+          x: 0.77,
+          y: 0.29,
+          r: 9,
+          cat: "person",
+          desc: "45th/47th US President",
+        },
+        {
+          id: "Biden",
+          label: "Joe Biden",
+          x: 0.75,
+          y: 0.41,
+          r: 7,
+          cat: "person",
+          desc: "46th US President",
+        },
+        {
+          id: "Yogi",
+          label: "Yogi Adityanath",
+          x: 0.65,
+          y: 0.44,
+          r: 6,
+          cat: "person",
+          desc: "CM Uttar Pradesh",
+        },
+        {
+          id: "India",
+          label: "India",
+          x: 0.41,
+          y: 0.57,
+          r: 11,
+          cat: "country",
+          desc: "South Asian country",
+        },
+        {
+          id: "USA",
+          label: "United States",
+          x: 0.79,
+          y: 0.52,
+          r: 9,
+          cat: "country",
+          desc: "North American country",
+        },
+        {
+          id: "China",
+          label: "China",
+          x: 0.21,
+          y: 0.56,
+          r: 8,
+          cat: "country",
+          desc: "East Asian country",
+        },
+        {
+          id: "France",
+          label: "France",
+          x: 0.73,
+          y: 0.58,
+          r: 6,
+          cat: "country",
+          desc: "European country",
+        },
+        {
+          id: "Pakistan",
+          label: "Pakistan",
+          x: 0.35,
+          y: 0.63,
+          r: 6,
+          cat: "country",
+          desc: "South Asian country",
+        },
+        {
+          id: "Banana",
+          label: "Banana",
+          x: 0.16,
+          y: 0.76,
+          r: 10,
+          cat: "fruit",
+          desc: "Tropical fruit",
+        },
+        {
+          id: "Apple",
+          label: "Apple",
+          x: 0.27,
+          y: 0.8,
+          r: 8,
+          cat: "fruit",
+          desc: "Temperate fruit",
+        },
+        {
+          id: "Mango",
+          label: "Mango",
+          x: 0.1,
+          y: 0.82,
+          r: 8,
+          cat: "fruit",
+          desc: "Tropical fruit",
+        },
+        {
+          id: "Pear",
+          label: "Pear",
+          x: 0.32,
+          y: 0.76,
+          r: 6,
+          cat: "fruit",
+          desc: "Temperate fruit",
+        },
+        {
+          id: "Football",
+          label: "Football",
+          x: 0.77,
+          y: 0.74,
+          r: 10,
+          cat: "sport",
+          desc: "Team sport",
+        },
+        {
+          id: "Cricket",
+          label: "Cricket",
+          x: 0.83,
+          y: 0.65,
+          r: 8,
+          cat: "sport",
+          desc: "Bat and ball sport",
+        },
+        {
+          id: "Tennis",
+          label: "Tennis",
+          x: 0.87,
+          y: 0.76,
+          r: 7,
+          cat: "sport",
+          desc: "Racket sport",
+        },
+        {
+          id: "Hockey",
+          label: "Hockey",
+          x: 0.71,
+          y: 0.8,
+          r: 6,
+          cat: "sport",
+          desc: "National sport of India",
+        },
+        { id: "n1", label: "", x: 0.54, y: 0.62, r: 4, cat: "noise", desc: "" },
+        { id: "n2", label: "", x: 0.89, y: 0.44, r: 3, cat: "noise", desc: "" },
+        { id: "n3", label: "", x: 0.09, y: 0.52, r: 3, cat: "noise", desc: "" },
+        { id: "n4", label: "", x: 0.5, y: 0.74, r: 4, cat: "noise", desc: "" },
+        { id: "n5", label: "", x: 0.17, y: 0.26, r: 3, cat: "noise", desc: "" },
+        { id: "n6", label: "", x: 0.91, y: 0.58, r: 3, cat: "noise", desc: "" },
+        { id: "n7", label: "", x: 0.59, y: 0.83, r: 3, cat: "noise", desc: "" },
+        { id: "n8", label: "", x: 0.07, y: 0.68, r: 4, cat: "noise", desc: "" },
+      ];
 
-      <div class="cw">
-        <canvas id="vc"></canvas>
-        <div class="cbadge">300-dim vector space — 2D PCA projection</div>
-        <div class="cvec">[0.52, 5.12, 9.31…]</div>
-      </div>
+      const NEIGHBORS = {
+        QUERY: [
+          { id: "Delhi", sim: 0.97, label: "New Delhi" },
+          { id: "Modi", sim: 0.96, label: "Narendra Modi" },
+          { id: "India", sim: 0.88, label: "India" },
+          { id: "Mumbai", sim: 0.82, label: "Mumbai" },
+        ],
+        Delhi: [
+          { id: "QUERY", sim: 0.97, label: "Query vector" },
+          { id: "Mumbai", sim: 0.94, label: "Mumbai" },
+          { id: "Kolkata", sim: 0.92, label: "Kolkata" },
+          { id: "India", sim: 0.9, label: "India" },
+          { id: "Chennai", sim: 0.89, label: "Chennai" },
+        ],
+        Modi: [
+          { id: "QUERY", sim: 0.96, label: "Query vector" },
+          { id: "Yogi", sim: 0.94, label: "Yogi Adityanath" },
+          { id: "PM_UK", sim: 0.91, label: "UK PM" },
+          { id: "Macron", sim: 0.89, label: "Macron" },
+          { id: "Trump", sim: 0.85, label: "Donald Trump" },
+        ],
+        Mumbai: [
+          { id: "Delhi", sim: 0.94, label: "New Delhi" },
+          { id: "Bangalore", sim: 0.91, label: "Bangalore" },
+          { id: "India", sim: 0.88, label: "India" },
+          { id: "Chennai", sim: 0.87, label: "Chennai" },
+        ],
+        Trump: [
+          { id: "Biden", sim: 0.95, label: "Joe Biden" },
+          { id: "USA", sim: 0.92, label: "United States" },
+          { id: "Macron", sim: 0.88, label: "Macron" },
+          { id: "Modi", sim: 0.85, label: "Narendra Modi" },
+        ],
+        India: [
+          { id: "Delhi", sim: 0.91, label: "New Delhi" },
+          { id: "Pakistan", sim: 0.89, label: "Pakistan" },
+          { id: "Mumbai", sim: 0.87, label: "Mumbai" },
+          { id: "Modi", sim: 0.86, label: "Narendra Modi" },
+        ],
+        USA: [
+          { id: "Trump", sim: 0.92, label: "Donald Trump" },
+          { id: "Biden", sim: 0.9, label: "Joe Biden" },
+          { id: "France", sim: 0.8, label: "France" },
+        ],
+        Banana: [
+          { id: "Mango", sim: 0.97, label: "Mango" },
+          { id: "Apple", sim: 0.95, label: "Apple" },
+          { id: "Pear", sim: 0.91, label: "Pear" },
+        ],
+        Football: [
+          { id: "Cricket", sim: 0.95, label: "Cricket" },
+          { id: "Tennis", sim: 0.91, label: "Tennis" },
+          { id: "Hockey", sim: 0.9, label: "Hockey" },
+        ],
+        Cricket: [
+          { id: "Football", sim: 0.95, label: "Football" },
+          { id: "Hockey", sim: 0.94, label: "Hockey" },
+          { id: "Tennis", sim: 0.89, label: "Tennis" },
+        ],
+      };
 
-      <!-- BOTTOM BAR — bigger, clearer buttons, no legend -->
-      <div class="bbar">
-        <div class="bbar-top">
-          <div class="blabel">Search →</div>
-          <div class="qbtns" id="qrow"></div>
-        </div>
-        <div class="bbar-bot">
-          <div class="blabel">Results →</div>
-          <div class="ritems" id="results">
-            <span class="rnone">click a word above to search the vector space</span>
-          </div>
-        </div>
-      </div>
+      const QUERIES = [
+        { id: "QUERY", label: "Query vector", cat: "query" },
+        { id: "Delhi", label: "New Delhi", cat: "city" },
+        { id: "Modi", label: "Narendra Modi", cat: "person" },
+        { id: "Mumbai", label: "Mumbai", cat: "city" },
+        { id: "India", label: "India", cat: "country" },
+        { id: "Trump", label: "Donald Trump", cat: "person" },
+        { id: "Banana", label: "Banana", cat: "fruit" },
+        { id: "Football", label: "Football", cat: "sport" },
+      ];
 
-    </div>
-  </div>
-</div>
+      const CAT = {
+        query: {
+          fill: "#854F0B",
+          stroke: "#EF9F27",
+          text: "#FAC775",
+          res: "rgba(239,159,39,.2)",
+          rb: "rgba(239,159,39,.5)",
+        },
+        city: {
+          fill: "#0C447C",
+          stroke: "#85B7EB",
+          text: "#B5D4F4",
+          res: "rgba(55,138,221,.18)",
+          rb: "rgba(133,183,235,.5)",
+        },
+        person: {
+          fill: "#3C3489",
+          stroke: "#AFA9EC",
+          text: "#CECBF6",
+          res: "rgba(127,119,221,.18)",
+          rb: "rgba(175,169,236,.5)",
+        },
+        country: {
+          fill: "#085041",
+          stroke: "#5DCAA5",
+          text: "#9FE1CB",
+          res: "rgba(29,158,117,.18)",
+          rb: "rgba(93,202,165,.5)",
+        },
+        fruit: {
+          fill: "#712B13",
+          stroke: "#F0997B",
+          text: "#F5C4B3",
+          res: "rgba(216,90,48,.18)",
+          rb: "rgba(240,153,123,.5)",
+        },
+        sport: {
+          fill: "#633806",
+          stroke: "#EF9F27",
+          text: "#FAC775",
+          res: "rgba(186,117,23,.18)",
+          rb: "rgba(239,159,39,.5)",
+        },
+        noise: {
+          fill: "#1e2230",
+          stroke: "#2a2f42",
+          text: "",
+          res: "",
+          rb: "",
+        },
+      };
 
-<script>
-const NODES=[
-  {id:'QUERY',    label:'Query vector',   x:.50,y:.40,r:13,cat:'query',  desc:'Capital + India + Prime Minister + 2026'},
-  {id:'Delhi',    label:'New Delhi',      x:.39,y:.33,r:13,cat:'city',   desc:'Capital of India · sim 0.97'},
-  {id:'Modi',     label:'Narendra Modi',  x:.61,y:.33,r:13,cat:'person', desc:'PM of India 2026 · sim 0.96'},
-  {id:'Mumbai',   label:'Mumbai',         x:.31,y:.43,r:9, cat:'city',   desc:'City in India'},
-  {id:'Kolkata',  label:'Kolkata',        x:.34,y:.26,r:7, cat:'city',   desc:'City in India'},
-  {id:'Chennai',  label:'Chennai',        x:.25,y:.38,r:7, cat:'city',   desc:'City in India'},
-  {id:'Bangalore',label:'Bangalore',      x:.29,y:.50,r:6, cat:'city',   desc:'City in India'},
-  {id:'Hyderabad',label:'Hyderabad',      x:.22,y:.46,r:5, cat:'city',   desc:'City in India'},
-  {id:'PM_UK',    label:'UK PM',          x:.69,y:.27,r:7, cat:'person', desc:'Prime Minister of UK'},
-  {id:'Macron',   label:'Macron',         x:.73,y:.36,r:7, cat:'person', desc:'President of France'},
-  {id:'Trump',    label:'Donald Trump',   x:.77,y:.29,r:9, cat:'person', desc:'45th/47th US President'},
-  {id:'Biden',    label:'Joe Biden',      x:.75,y:.41,r:7, cat:'person', desc:'46th US President'},
-  {id:'Yogi',     label:'Yogi Adityanath',x:.65,y:.44,r:6, cat:'person', desc:'CM Uttar Pradesh'},
-  {id:'India',    label:'India',          x:.41,y:.57,r:11,cat:'country',desc:'South Asian country'},
-  {id:'USA',      label:'United States',  x:.79,y:.52,r:9, cat:'country',desc:'North American country'},
-  {id:'China',    label:'China',          x:.21,y:.56,r:8, cat:'country',desc:'East Asian country'},
-  {id:'France',   label:'France',         x:.73,y:.58,r:6, cat:'country',desc:'European country'},
-  {id:'Pakistan', label:'Pakistan',       x:.35,y:.63,r:6, cat:'country',desc:'South Asian country'},
-  {id:'Banana',   label:'Banana',         x:.16,y:.76,r:10,cat:'fruit',  desc:'Tropical fruit'},
-  {id:'Apple',    label:'Apple',          x:.27,y:.80,r:8, cat:'fruit',  desc:'Temperate fruit'},
-  {id:'Mango',    label:'Mango',          x:.10,y:.82,r:8, cat:'fruit',  desc:'Tropical fruit'},
-  {id:'Pear',     label:'Pear',           x:.32,y:.76,r:6, cat:'fruit',  desc:'Temperate fruit'},
-  {id:'Football', label:'Football',       x:.77,y:.74,r:10,cat:'sport',  desc:'Team sport'},
-  {id:'Cricket',  label:'Cricket',        x:.83,y:.65,r:8, cat:'sport',  desc:'Bat and ball sport'},
-  {id:'Tennis',   label:'Tennis',         x:.87,y:.76,r:7, cat:'sport',  desc:'Racket sport'},
-  {id:'Hockey',   label:'Hockey',         x:.71,y:.80,r:6, cat:'sport',  desc:'National sport of India'},
-  {id:'n1',label:'',x:.54,y:.62,r:4,cat:'noise',desc:''},
-  {id:'n2',label:'',x:.89,y:.44,r:3,cat:'noise',desc:''},
-  {id:'n3',label:'',x:.09,y:.52,r:3,cat:'noise',desc:''},
-  {id:'n4',label:'',x:.50,y:.74,r:4,cat:'noise',desc:''},
-  {id:'n5',label:'',x:.17,y:.26,r:3,cat:'noise',desc:''},
-  {id:'n6',label:'',x:.91,y:.58,r:3,cat:'noise',desc:''},
-  {id:'n7',label:'',x:.59,y:.83,r:3,cat:'noise',desc:''},
-  {id:'n8',label:'',x:.07,y:.68,r:4,cat:'noise',desc:''},
-];
+      let activeQuery = null,
+        hoveredNode = null;
+      const canvas = document.getElementById("vc");
+      const ctx = canvas.getContext("2d");
+      const gW = () => canvas.width / (window.devicePixelRatio || 1);
+      const gH = () => canvas.height / (window.devicePixelRatio || 1);
+      const px = (n) => n.x * gW();
+      const py = (n) => n.y * gH();
 
-const NEIGHBORS={
-  QUERY:   [{id:'Delhi',sim:.97,label:'New Delhi'},{id:'Modi',sim:.96,label:'Narendra Modi'},{id:'India',sim:.88,label:'India'},{id:'Mumbai',sim:.82,label:'Mumbai'}],
-  Delhi:   [{id:'QUERY',sim:.97,label:'Query vector'},{id:'Mumbai',sim:.94,label:'Mumbai'},{id:'Kolkata',sim:.92,label:'Kolkata'},{id:'India',sim:.90,label:'India'},{id:'Chennai',sim:.89,label:'Chennai'}],
-  Modi:    [{id:'QUERY',sim:.96,label:'Query vector'},{id:'Yogi',sim:.94,label:'Yogi Adityanath'},{id:'PM_UK',sim:.91,label:'UK PM'},{id:'Macron',sim:.89,label:'Macron'},{id:'Trump',sim:.85,label:'Donald Trump'}],
-  Mumbai:  [{id:'Delhi',sim:.94,label:'New Delhi'},{id:'Bangalore',sim:.91,label:'Bangalore'},{id:'India',sim:.88,label:'India'},{id:'Chennai',sim:.87,label:'Chennai'}],
-  Trump:   [{id:'Biden',sim:.95,label:'Joe Biden'},{id:'USA',sim:.92,label:'United States'},{id:'Macron',sim:.88,label:'Macron'},{id:'Modi',sim:.85,label:'Narendra Modi'}],
-  India:   [{id:'Delhi',sim:.91,label:'New Delhi'},{id:'Pakistan',sim:.89,label:'Pakistan'},{id:'Mumbai',sim:.87,label:'Mumbai'},{id:'Modi',sim:.86,label:'Narendra Modi'}],
-  USA:     [{id:'Trump',sim:.92,label:'Donald Trump'},{id:'Biden',sim:.90,label:'Joe Biden'},{id:'France',sim:.80,label:'France'}],
-  Banana:  [{id:'Mango',sim:.97,label:'Mango'},{id:'Apple',sim:.95,label:'Apple'},{id:'Pear',sim:.91,label:'Pear'}],
-  Football:[{id:'Cricket',sim:.95,label:'Cricket'},{id:'Tennis',sim:.91,label:'Tennis'},{id:'Hockey',sim:.90,label:'Hockey'}],
-  Cricket: [{id:'Football',sim:.95,label:'Football'},{id:'Hockey',sim:.94,label:'Hockey'},{id:'Tennis',sim:.89,label:'Tennis'}],
-};
+      function resize() {
+        const dpr = window.devicePixelRatio || 1;
+        const wrap = canvas.parentElement;
+        const w = wrap.clientWidth,
+          h = wrap.clientHeight;
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        canvas.style.width = w + "px";
+        canvas.style.height = h + "px";
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        draw();
+      }
 
-const QUERIES=[
-  {id:'QUERY',   label:'Query vector', cat:'query'},
-  {id:'Delhi',   label:'New Delhi',    cat:'city'},
-  {id:'Modi',    label:'Narendra Modi',cat:'person'},
-  {id:'Mumbai',  label:'Mumbai',       cat:'city'},
-  {id:'India',   label:'India',        cat:'country'},
-  {id:'Trump',   label:'Donald Trump', cat:'person'},
-  {id:'Banana',  label:'Banana',       cat:'fruit'},
-  {id:'Football',label:'Football',     cat:'sport'},
-];
+      function draw() {
+        const W = gW(),
+          H = gH();
+        ctx.clearRect(0, 0, W, H);
 
-const CAT={
-  query:  {fill:'#854F0B',stroke:'#EF9F27',text:'#FAC775',res:'rgba(239,159,39,.2)',rb:'rgba(239,159,39,.5)'},
-  city:   {fill:'#0C447C',stroke:'#85B7EB',text:'#B5D4F4',res:'rgba(55,138,221,.18)',rb:'rgba(133,183,235,.5)'},
-  person: {fill:'#3C3489',stroke:'#AFA9EC',text:'#CECBF6',res:'rgba(127,119,221,.18)',rb:'rgba(175,169,236,.5)'},
-  country:{fill:'#085041',stroke:'#5DCAA5',text:'#9FE1CB',res:'rgba(29,158,117,.18)',rb:'rgba(93,202,165,.5)'},
-  fruit:  {fill:'#712B13',stroke:'#F0997B',text:'#F5C4B3',res:'rgba(216,90,48,.18)',rb:'rgba(240,153,123,.5)'},
-  sport:  {fill:'#633806',stroke:'#EF9F27',text:'#FAC775',res:'rgba(186,117,23,.18)',rb:'rgba(239,159,39,.5)'},
-  noise:  {fill:'#1e2230',stroke:'#2a2f42',text:'',res:'',rb:''},
-};
+        /* grid */
+        ctx.strokeStyle = "rgba(255,255,255,0.035)";
+        ctx.lineWidth = 0.5;
+        for (let x = 0; x <= W; x += W / 10) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, H);
+          ctx.stroke();
+        }
+        for (let y = 0; y <= H; y += H / 8) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(W, y);
+          ctx.stroke();
+        }
 
-let activeQuery=null,hoveredNode=null;
-const canvas=document.getElementById('vc');
-const ctx=canvas.getContext('2d');
-const gW=()=>canvas.width/(window.devicePixelRatio||1);
-const gH=()=>canvas.height/(window.devicePixelRatio||1);
-const px=n=>n.x*gW();
-const py=n=>n.y*gH();
+        const aN = activeQuery ? NODES.find((n) => n.id === activeQuery) : null;
+        const nbIds =
+          activeQuery && NEIGHBORS[activeQuery]
+            ? NEIGHBORS[activeQuery].map((n) => n.id)
+            : [];
 
-function resize(){
-  const dpr=window.devicePixelRatio||1;
-  const wrap=canvas.parentElement;
-  const w=wrap.clientWidth,h=wrap.clientHeight;
-  canvas.width=w*dpr;canvas.height=h*dpr;
-  canvas.style.width=w+'px';canvas.style.height=h+'px';
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  draw();
-}
+        /* cluster halos */
+        [
+          { cx: 0.36, cy: 0.38, rx: 0.17, ry: 0.14, cat: "city" },
+          { cx: 0.7, cy: 0.36, rx: 0.16, ry: 0.14, cat: "person" },
+          { cx: 0.43, cy: 0.58, rx: 0.18, ry: 0.1, cat: "country" },
+          { cx: 0.2, cy: 0.79, rx: 0.14, ry: 0.1, cat: "fruit" },
+          { cx: 0.81, cy: 0.73, rx: 0.12, ry: 0.1, cat: "sport" },
+        ].forEach((cl) => {
+          const c = CAT[cl.cat];
+          ctx.save();
+          ctx.globalAlpha = 0.055;
+          ctx.fillStyle = c.stroke;
+          ctx.beginPath();
+          ctx.ellipse(
+            cl.cx * W,
+            cl.cy * H,
+            cl.rx * W,
+            cl.ry * H,
+            0,
+            0,
+            Math.PI * 2,
+          );
+          ctx.fill();
+          ctx.restore();
+        });
 
-function draw(){
-  const W=gW(),H=gH();
-  ctx.clearRect(0,0,W,H);
+        /* similarity lines */
+        if (aN && nbIds.length) {
+          NEIGHBORS[activeQuery].forEach((nb) => {
+            const t = NODES.find((n) => n.id === nb.id);
+            if (!t) return;
+            const c = CAT[aN.cat];
+            ctx.save();
+            ctx.strokeStyle = c.stroke;
+            ctx.lineWidth = nb.sim * 2.5;
+            ctx.globalAlpha = nb.sim * 0.55;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(px(aN), py(aN));
+            ctx.lineTo(px(t), py(t));
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.globalAlpha = nb.sim * 0.9;
+            ctx.font = '600 9px "JetBrains Mono",monospace';
+            ctx.fillStyle = c.text;
+            ctx.textAlign = "center";
+            ctx.fillText(
+              (nb.sim * 100).toFixed(0) + "%",
+              (px(aN) + px(t)) / 2,
+              (py(aN) + py(t)) / 2 - 5,
+            );
+            ctx.restore();
+          });
+        }
 
-  /* grid */
-  ctx.strokeStyle='rgba(255,255,255,0.035)';ctx.lineWidth=0.5;
-  for(let x=0;x<=W;x+=W/10){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
-  for(let y=0;y<=H;y+=H/8){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+        /* nodes */
+        NODES.forEach((n) => {
+          if (n.cat === "noise") {
+            ctx.save();
+            ctx.globalAlpha = 0.1;
+            ctx.fillStyle = "#555";
+            ctx.beginPath();
+            ctx.arc(px(n), py(n), n.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            return;
+          }
+          const c = CAT[n.cat];
+          const isA = n.id === activeQuery,
+            isN = nbIds.includes(n.id);
+          const dim = activeQuery && !isA && !isN;
+          const isH = n.id === hoveredNode;
+          const rad = isA ? n.r * 1.55 : isH ? n.r * 1.2 : n.r;
 
-  const aN=activeQuery?NODES.find(n=>n.id===activeQuery):null;
-  const nbIds=activeQuery&&NEIGHBORS[activeQuery]?NEIGHBORS[activeQuery].map(n=>n.id):[];
+          ctx.save();
+          ctx.globalAlpha = dim ? 0.12 : 1;
+          if (isA) {
+            ctx.strokeStyle = c.stroke;
+            ctx.lineWidth = 1;
+            ctx.globalAlpha = 0.2;
+            ctx.beginPath();
+            ctx.arc(px(n), py(n), rad * 2.2, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+          }
+          ctx.fillStyle = isA ? c.stroke : c.fill;
+          ctx.strokeStyle = c.stroke;
+          ctx.lineWidth = isA ? 2 : isN ? 1.5 : 0.7;
+          ctx.beginPath();
+          ctx.arc(px(n), py(n), rad, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
 
-  /* cluster halos */
-  [{cx:.36,cy:.38,rx:.17,ry:.14,cat:'city'},{cx:.70,cy:.36,rx:.16,ry:.14,cat:'person'},
-   {cx:.43,cy:.58,rx:.18,ry:.10,cat:'country'},{cx:.20,cy:.79,rx:.14,ry:.10,cat:'fruit'},
-   {cx:.81,cy:.73,rx:.12,ry:.10,cat:'sport'}].forEach(cl=>{
-    const c=CAT[cl.cat];
-    ctx.save();ctx.globalAlpha=0.055;ctx.fillStyle=c.stroke;
-    ctx.beginPath();ctx.ellipse(cl.cx*W,cl.cy*H,cl.rx*W,cl.ry*H,0,0,Math.PI*2);ctx.fill();ctx.restore();
-  });
+          if (n.label && !dim) {
+            ctx.save();
+            ctx.font = `${isA ? "600" : "500"} ${isA ? 10 : 9}px "JetBrains Mono",monospace`;
+            ctx.fillStyle = c.text;
+            ctx.textAlign = "center";
+            ctx.fillText(n.label, px(n), py(n) - (rad + 5));
+            ctx.restore();
+          }
 
-  /* similarity lines */
-  if(aN&&nbIds.length){
-    NEIGHBORS[activeQuery].forEach(nb=>{
-      const t=NODES.find(n=>n.id===nb.id);if(!t)return;
-      const c=CAT[aN.cat];
-      ctx.save();
-      ctx.strokeStyle=c.stroke;ctx.lineWidth=nb.sim*2.5;ctx.globalAlpha=nb.sim*.55;ctx.setLineDash([4,4]);
-      ctx.beginPath();ctx.moveTo(px(aN),py(aN));ctx.lineTo(px(t),py(t));ctx.stroke();
-      ctx.setLineDash([]);ctx.globalAlpha=nb.sim*.9;
-      ctx.font='600 9px "JetBrains Mono",monospace';ctx.fillStyle=c.text;ctx.textAlign='center';
-      ctx.fillText((nb.sim*100).toFixed(0)+'%',(px(aN)+px(t))/2,(py(aN)+py(t))/2-5);
-      ctx.restore();
-    });
-  }
+          if (isH && n.desc) {
+            ctx.save();
+            ctx.font = '9px "JetBrains Mono",monospace';
+            const tw = ctx.measureText(n.desc).width + 16;
+            const tx = Math.min(Math.max(px(n) - tw / 2, 4), W - tw - 4);
+            const ty = py(n) + rad + 9;
+            ctx.fillStyle = "rgba(14,17,24,.97)";
+            ctx.strokeStyle = c.stroke;
+            ctx.lineWidth = 0.8;
+            ctx.beginPath();
+            ctx.roundRect(tx, ty, tw, 18, 4);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = c.text;
+            ctx.textAlign = "left";
+            ctx.fillText(n.desc, tx + 8, ty + 12);
+            ctx.restore();
+          }
+        });
+      }
 
-  /* nodes */
-  NODES.forEach(n=>{
-    if(n.cat==='noise'){
-      ctx.save();ctx.globalAlpha=0.1;ctx.fillStyle='#555';
-      ctx.beginPath();ctx.arc(px(n),py(n),n.r,0,Math.PI*2);ctx.fill();ctx.restore();return;
-    }
-    const c=CAT[n.cat];
-    const isA=n.id===activeQuery,isN=nbIds.includes(n.id);
-    const dim=activeQuery&&!isA&&!isN;
-    const isH=n.id===hoveredNode;
-    const rad=isA?n.r*1.55:(isH?n.r*1.2:n.r);
+      function setQuery(id) {
+        activeQuery = activeQuery === id ? null : id;
+        document
+          .querySelectorAll(".qbtn")
+          .forEach((b) =>
+            b.classList.toggle("active", b.dataset.id === activeQuery),
+          );
+        const el = document.getElementById("results");
+        if (!activeQuery) {
+          el.innerHTML =
+            '<span class="rnone">click a word above to search the vector space</span>';
+          draw();
+          return;
+        }
+        el.innerHTML = (NEIGHBORS[activeQuery] || [])
+          .map((nb) => {
+            const nn = NODES.find((n) => n.id === nb.id);
+            const nc = CAT[nn?.cat || "city"];
+            return `<span class="ritem" style="background:${nc.res};color:${nc.text};border-color:${nc.rb}">${nb.label}<span class="sim">${(nb.sim * 100).toFixed(0)}%</span></span>`;
+          })
+          .join("");
+        draw();
+      }
 
-    ctx.save();ctx.globalAlpha=dim?.12:1;
-    if(isA){
-      ctx.strokeStyle=c.stroke;ctx.lineWidth=1;ctx.globalAlpha=.2;
-      ctx.beginPath();ctx.arc(px(n),py(n),rad*2.2,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;
-    }
-    ctx.fillStyle=isA?c.stroke:c.fill;ctx.strokeStyle=c.stroke;
-    ctx.lineWidth=isA?2:(isN?1.5:0.7);
-    ctx.beginPath();ctx.arc(px(n),py(n),rad,0,Math.PI*2);ctx.fill();ctx.stroke();
-    ctx.restore();
+      function buildBtns() {
+        const row = document.getElementById("qrow");
+        QUERIES.forEach((q) => {
+          const b = document.createElement("button");
+          b.className = `qbtn ${q.cat}`;
+          b.dataset.id = q.id;
+          b.textContent = q.label;
+          b.onclick = () => setQuery(q.id);
+          row.appendChild(b);
+        });
+      }
 
-    if(n.label&&!dim){
-      ctx.save();
-      ctx.font=`${isA?'600':'500'} ${isA?10:9}px "JetBrains Mono",monospace`;
-      ctx.fillStyle=c.text;ctx.textAlign='center';
-      ctx.fillText(n.label,px(n),py(n)-(rad+5));
-      ctx.restore();
-    }
+      function nodeAt(mx, my) {
+        const W = gW(),
+          H = gH();
+        let hit = null,
+          best = 9999;
+        NODES.forEach((n) => {
+          if (n.cat === "noise") return;
+          const dx = n.x * W - mx,
+            dy = n.y * H - my,
+            d = Math.sqrt(dx * dx + dy * dy);
+          if (d < Math.max(n.r * 2.2, 18) && d < best) {
+            best = d;
+            hit = n;
+          }
+        });
+        return hit;
+      }
 
-    if(isH&&n.desc){
-      ctx.save();
-      ctx.font='9px "JetBrains Mono",monospace';
-      const tw=ctx.measureText(n.desc).width+16;
-      const tx=Math.min(Math.max(px(n)-tw/2,4),W-tw-4);
-      const ty=py(n)+rad+9;
-      ctx.fillStyle='rgba(14,17,24,.97)';ctx.strokeStyle=c.stroke;ctx.lineWidth=0.8;
-      ctx.beginPath();ctx.roundRect(tx,ty,tw,18,4);ctx.fill();ctx.stroke();
-      ctx.fillStyle=c.text;ctx.textAlign='left';
-      ctx.fillText(n.desc,tx+8,ty+12);
-      ctx.restore();
-    }
-  });
-}
+      canvas.addEventListener("click", (e) => {
+        const r = canvas.getBoundingClientRect();
+        const h = nodeAt(e.clientX - r.left, e.clientY - r.top);
+        if (h) setQuery(h.id);
+      });
+      canvas.addEventListener("mousemove", (e) => {
+        const r = canvas.getBoundingClientRect();
+        const h = nodeAt(e.clientX - r.left, e.clientY - r.top);
+        const nid = h ? h.id : null;
+        if (nid !== hoveredNode) {
+          hoveredNode = nid;
+          canvas.style.cursor = nid ? "pointer" : "crosshair";
+          draw();
+        }
+      });
+      canvas.addEventListener("mouseleave", () => {
+        hoveredNode = null;
+        canvas.style.cursor = "crosshair";
+        draw();
+      });
+      window.addEventListener("resize", () => {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        resize();
+      });
 
-function setQuery(id){
-  activeQuery=activeQuery===id?null:id;
-  document.querySelectorAll('.qbtn').forEach(b=>b.classList.toggle('active',b.dataset.id===activeQuery));
-  const el=document.getElementById('results');
-  if(!activeQuery){
-    el.innerHTML='<span class="rnone">click a word above to search the vector space</span>';
-    draw();return;
-  }
-  el.innerHTML=(NEIGHBORS[activeQuery]||[]).map(nb=>{
-    const nn=NODES.find(n=>n.id===nb.id);
-    const nc=CAT[nn?.cat||'city'];
-    return `<span class="ritem" style="background:${nc.res};color:${nc.text};border-color:${nc.rb}">${nb.label}<span class="sim">${(nb.sim*100).toFixed(0)}%</span></span>`;
-  }).join('');
-  draw();
-}
-
-function buildBtns(){
-  const row=document.getElementById('qrow');
-  QUERIES.forEach(q=>{
-    const b=document.createElement('button');
-    b.className=`qbtn ${q.cat}`;b.dataset.id=q.id;b.textContent=q.label;
-    b.onclick=()=>setQuery(q.id);row.appendChild(b);
-  });
-}
-
-function nodeAt(mx,my){
-  const W=gW(),H=gH();let hit=null,best=9999;
-  NODES.forEach(n=>{
-    if(n.cat==='noise')return;
-    const dx=n.x*W-mx,dy=n.y*H-my,d=Math.sqrt(dx*dx+dy*dy);
-    if(d<Math.max(n.r*2.2,18)&&d<best){best=d;hit=n;}
-  });
-  return hit;
-}
-
-canvas.addEventListener('click',e=>{
-  const r=canvas.getBoundingClientRect();
-  const h=nodeAt(e.clientX-r.left,e.clientY-r.top);
-  if(h)setQuery(h.id);
-});
-canvas.addEventListener('mousemove',e=>{
-  const r=canvas.getBoundingClientRect();
-  const h=nodeAt(e.clientX-r.left,e.clientY-r.top);
-  const nid=h?h.id:null;
-  if(nid!==hoveredNode){hoveredNode=nid;canvas.style.cursor=nid?'pointer':'crosshair';draw();}
-});
-canvas.addEventListener('mouseleave',()=>{hoveredNode=null;canvas.style.cursor='crosshair';draw();});
-window.addEventListener('resize',()=>{ctx.setTransform(1,0,0,1,0,0);resize();});
-
-buildBtns();
-resize();
-setTimeout(()=>setQuery('QUERY'),220);
-</script>
-</body>
+      buildBtns();
+      resize();
+      setTimeout(() => setQuery("QUERY"), 220);
+    </script>
+  </body>
 </html>

@@ -241,6 +241,49 @@
     font-family: 'JetBrains Mono', monospace;
     color: rgba(255,255,255,0.18);
   }
+
+  /* ── Navigation ── */
+  .page-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 32px;
+    background: rgba(13,15,20,0.92);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid rgba(255,255,255,0.07);
+    z-index: 100;
+  }
+  .page-nav a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-decoration: none;
+    color: var(--text-secondary);
+    padding: 8px 18px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.08);
+    background: var(--surface);
+    transition: color 0.2s, border-color 0.2s, background 0.2s;
+  }
+  .page-nav a:hover {
+    color: var(--text-primary);
+    border-color: rgba(55,138,221,0.5);
+    background: rgba(55,138,221,0.1);
+  }
+  .page-nav .page-indicator {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: rgba(255,255,255,0.25);
+    letter-spacing: 0.08em;
+  }
 </style>
 </head>
 <body>
@@ -386,6 +429,13 @@
 </div>
 
 <footer>NLP Pipeline — Tokenization &amp; N-Grams</footer>
+
+<!-- Page Navigation -->
+<nav class="page-nav">
+  <a href="1_nlp_text_preprocessing_pipeline.html">&larr; Prev</a>
+  <span class="page-indicator">02 / 04</span>
+  <a href="3_vector_db_pipeline.html">Next &rarr;</a>
+</nav>
 
 </body>
 </html>

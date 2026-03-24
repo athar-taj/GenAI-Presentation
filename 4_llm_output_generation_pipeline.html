@@ -188,6 +188,20 @@ input[type=range].amber{accent-color:#EF9F27;flex:1;}
 .response-text{font-size:12px;color:var(--text);line-height:1.8;}
 .response-text .hl-blue{color:var(--bl);font-weight:600;}
 .response-text .hl-purple{color:var(--pl);font-weight:600;}
+
+/* ── Page Navigation ── */
+.nav-link{
+  display:inline-flex;align-items:center;gap:5px;
+  font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;
+  text-decoration:none;color:var(--muted);
+  padding:5px 13px;border-radius:20px;
+  border:1.5px solid rgba(255,255,255,0.1);
+  background:transparent;
+  transition:color .18s,border-color .18s,background .18s;
+  white-space:nowrap;flex-shrink:0;
+}
+.nav-link:hover{color:var(--text);border-color:rgba(55,138,221,.5);background:rgba(55,138,221,.1);}
+.nav-page-ind{font-size:9px;letter-spacing:.12em;color:rgba(255,255,255,0.2);}
 </style>
 </head>
 <body>
@@ -195,9 +209,10 @@ input[type=range].amber{accent-color:#EF9F27;flex:1;}
 
   <!-- HEADER -->
   <div class="hdr">
+    <a class="nav-link" href="3_vector_db_pipeline.html">&larr; Prev</a>
     <div class="hdr-title">LLM Output Generation Pipeline</div>
     <div class="hdr-query">"What Capital of India? And Who is the Prime Minister of India in 2026?"</div>
-    <div class="hdr-tag">Post Vector DB · Generation Stage</div>
+    <div class="hdr-tag">Post Vector DB &middot; Generation Stage &nbsp;|&nbsp; 04 / 04</div>
   </div>
 
   <div class="body">
